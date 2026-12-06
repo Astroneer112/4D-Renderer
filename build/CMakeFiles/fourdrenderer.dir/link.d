@@ -4,7 +4,7 @@ fourdrenderer: \
   /usr/lib/gcc/x86_64-linux-gnu/14/crtbeginS.o \
   CMakeFiles/fourdrenderer.dir/main.cpp.o \
   /usr/lib/gcc/x86_64-linux-gnu/14/../../../x86_64-linux-gnu/libSDL2.so \
-  /usr/lib/gcc/x86_64-linux-gnu/14/libatomic.so \
+  /usr/lib/x86_64-linux-gnu/libGL.so \
   /usr/lib/gcc/x86_64-linux-gnu/14/libstdc++.so \
   /usr/lib/gcc/x86_64-linux-gnu/14/../../../x86_64-linux-gnu/libm.so \
   /usr/lib/gcc/x86_64-linux-gnu/14/../../../x86_64-linux-gnu/libm.so \
@@ -82,6 +82,12 @@ fourdrenderer: \
   /lib/i386-linux-gnu/libdecor-0.so.0 \
   /usr/lib/i386-linux-gnu/libdecor-0.so.0 \
   /lib/x86_64-linux-gnu/libdecor-0.so.0 \
+  /lib/i386-linux-gnu/libGLdispatch.so.0 \
+  /usr/lib/i386-linux-gnu/libGLdispatch.so.0 \
+  /lib/x86_64-linux-gnu/libGLdispatch.so.0 \
+  /lib/i386-linux-gnu/libGLX.so.0 \
+  /usr/lib/i386-linux-gnu/libGLX.so.0 \
+  /lib/x86_64-linux-gnu/libGLX.so.0 \
   /lib64/ld-linux-x86-64.so.2 \
   /usr/lib/x86_64-linux-gnu/pulseaudio/libpulsecommon-17.0.so \
   /lib/i386-linux-gnu/libdbus-1.so.3 \
@@ -152,7 +158,7 @@ CMakeFiles/fourdrenderer.dir/main.cpp.o:
 
 /usr/lib/gcc/x86_64-linux-gnu/14/../../../x86_64-linux-gnu/libSDL2.so:
 
-/usr/lib/gcc/x86_64-linux-gnu/14/libatomic.so:
+/usr/lib/x86_64-linux-gnu/libGL.so:
 
 /usr/lib/gcc/x86_64-linux-gnu/14/libstdc++.so:
 
@@ -307,6 +313,18 @@ CMakeFiles/fourdrenderer.dir/main.cpp.o:
 /usr/lib/i386-linux-gnu/libdecor-0.so.0:
 
 /lib/x86_64-linux-gnu/libdecor-0.so.0:
+
+/lib/i386-linux-gnu/libGLdispatch.so.0:
+
+/usr/lib/i386-linux-gnu/libGLdispatch.so.0:
+
+/lib/x86_64-linux-gnu/libGLdispatch.so.0:
+
+/lib/i386-linux-gnu/libGLX.so.0:
+
+/usr/lib/i386-linux-gnu/libGLX.so.0:
+
+/lib/x86_64-linux-gnu/libGLX.so.0:
 
 /lib64/ld-linux-x86-64.so.2:
 

@@ -3,6 +3,17 @@
 
 CMakeFiles/fourdrenderer.dir/main.cpp.o: /home/redfalcon/projects/FourDRenderer/main.cpp \
   /home/redfalcon/projects/FourDRenderer/4DFunctions.h \
+  /home/redfalcon/projects/FourDRenderer/body.h \
+  /home/redfalcon/projects/FourDRenderer/brain.h \
+  /home/redfalcon/projects/FourDRenderer/gpu_physics.h \
+  /home/redfalcon/projects/FourDRenderer/neural.h \
+  /home/redfalcon/projects/FourDRenderer/object.h \
+  /home/redfalcon/projects/FourDRenderer/physics.h \
+  /home/redfalcon/projects/FourDRenderer/stl.h \
+  /home/redfalcon/projects/FourDRenderer/training.h \
+  /usr/include/GL/gl.h \
+  /usr/include/GL/glext.h \
+  /usr/include/KHR/khrplatform.h \
   /usr/include/SDL2/SDL.h \
   /usr/include/SDL2/SDL_assert.h \
   /usr/include/SDL2/SDL_atomic.h \
@@ -61,7 +72,6 @@ CMakeFiles/fourdrenderer.dir/main.cpp.o: /home/redfalcon/projects/FourDRenderer/
   /usr/include/asm-generic/posix_types.h \
   /usr/include/asm-generic/types.h \
   /usr/include/c++/14/algorithm \
-  /usr/include/c++/14/atomic \
   /usr/include/c++/14/backward/auto_ptr.h \
   /usr/include/c++/14/backward/binders.h \
   /usr/include/c++/14/bit \
@@ -84,6 +94,7 @@ CMakeFiles/fourdrenderer.dir/main.cpp.o: /home/redfalcon/projects/FourDRenderer/
   /usr/include/c++/14/bits/cpp_type_traits.h \
   /usr/include/c++/14/bits/cxxabi_forced.h \
   /usr/include/c++/14/bits/cxxabi_init_exception.h \
+  /usr/include/c++/14/bits/erase_if.h \
   /usr/include/c++/14/bits/exception.h \
   /usr/include/c++/14/bits/exception_defines.h \
   /usr/include/c++/14/bits/exception_ptr.h \
@@ -111,6 +122,7 @@ CMakeFiles/fourdrenderer.dir/main.cpp.o: /home/redfalcon/projects/FourDRenderer/
   /usr/include/c++/14/bits/move.h \
   /usr/include/c++/14/bits/nested_exception.h \
   /usr/include/c++/14/bits/new_allocator.h \
+  /usr/include/c++/14/bits/node_handle.h \
   /usr/include/c++/14/bits/ostream.tcc \
   /usr/include/c++/14/bits/ostream_insert.h \
   /usr/include/c++/14/bits/parse_numbers.h \
@@ -118,6 +130,8 @@ CMakeFiles/fourdrenderer.dir/main.cpp.o: /home/redfalcon/projects/FourDRenderer/
   /usr/include/c++/14/bits/predefined_ops.h \
   /usr/include/c++/14/bits/ptr_traits.h \
   /usr/include/c++/14/bits/quoted_string.h \
+  /usr/include/c++/14/bits/random.h \
+  /usr/include/c++/14/bits/random.tcc \
   /usr/include/c++/14/bits/range_access.h \
   /usr/include/c++/14/bits/refwrap.h \
   /usr/include/c++/14/bits/requires_hosted.h \
@@ -127,6 +141,7 @@ CMakeFiles/fourdrenderer.dir/main.cpp.o: /home/redfalcon/projects/FourDRenderer/
   /usr/include/c++/14/bits/specfun.h \
   /usr/include/c++/14/bits/sstream.tcc \
   /usr/include/c++/14/bits/std_abs.h \
+  /usr/include/c++/14/bits/std_mutex.h \
   /usr/include/c++/14/bits/std_thread.h \
   /usr/include/c++/14/bits/stl_algo.h \
   /usr/include/c++/14/bits/stl_algobase.h \
@@ -137,9 +152,13 @@ CMakeFiles/fourdrenderer.dir/main.cpp.o: /home/redfalcon/projects/FourDRenderer/
   /usr/include/c++/14/bits/stl_iterator.h \
   /usr/include/c++/14/bits/stl_iterator_base_funcs.h \
   /usr/include/c++/14/bits/stl_iterator_base_types.h \
+  /usr/include/c++/14/bits/stl_map.h \
+  /usr/include/c++/14/bits/stl_multimap.h \
+  /usr/include/c++/14/bits/stl_numeric.h \
   /usr/include/c++/14/bits/stl_pair.h \
   /usr/include/c++/14/bits/stl_raw_storage_iter.h \
   /usr/include/c++/14/bits/stl_tempbuf.h \
+  /usr/include/c++/14/bits/stl_tree.h \
   /usr/include/c++/14/bits/stl_uninitialized.h \
   /usr/include/c++/14/bits/stl_vector.h \
   /usr/include/c++/14/bits/streambuf.tcc \
@@ -148,6 +167,7 @@ CMakeFiles/fourdrenderer.dir/main.cpp.o: /home/redfalcon/projects/FourDRenderer/
   /usr/include/c++/14/bits/stringfwd.h \
   /usr/include/c++/14/bits/this_thread_sleep.h \
   /usr/include/c++/14/bits/uniform_int_dist.h \
+  /usr/include/c++/14/bits/unique_lock.h \
   /usr/include/c++/14/bits/unique_ptr.h \
   /usr/include/c++/14/bits/uses_allocator.h \
   /usr/include/c++/14/bits/uses_allocator_args.h \
@@ -156,14 +176,17 @@ CMakeFiles/fourdrenderer.dir/main.cpp.o: /home/redfalcon/projects/FourDRenderer/
   /usr/include/c++/14/bits/version.h \
   /usr/include/c++/14/cctype \
   /usr/include/c++/14/cerrno \
+  /usr/include/c++/14/chrono \
   /usr/include/c++/14/clocale \
   /usr/include/c++/14/cmath \
   /usr/include/c++/14/codecvt \
   /usr/include/c++/14/concepts \
+  /usr/include/c++/14/condition_variable \
   /usr/include/c++/14/cstddef \
   /usr/include/c++/14/cstdint \
   /usr/include/c++/14/cstdio \
   /usr/include/c++/14/cstdlib \
+  /usr/include/c++/14/cstring \
   /usr/include/c++/14/ctime \
   /usr/include/c++/14/cwchar \
   /usr/include/c++/14/cwctype \
@@ -187,14 +210,19 @@ CMakeFiles/fourdrenderer.dir/main.cpp.o: /home/redfalcon/projects/FourDRenderer/
   /usr/include/c++/14/istream \
   /usr/include/c++/14/limits \
   /usr/include/c++/14/locale \
+  /usr/include/c++/14/map \
   /usr/include/c++/14/math.h \
   /usr/include/c++/14/memory \
+  /usr/include/c++/14/mutex \
   /usr/include/c++/14/new \
+  /usr/include/c++/14/numeric \
   /usr/include/c++/14/ostream \
   /usr/include/c++/14/pstl/execution_defs.h \
   /usr/include/c++/14/pstl/glue_algorithm_defs.h \
   /usr/include/c++/14/pstl/glue_memory_defs.h \
+  /usr/include/c++/14/pstl/glue_numeric_defs.h \
   /usr/include/c++/14/pstl/pstl_config.h \
+  /usr/include/c++/14/random \
   /usr/include/c++/14/ratio \
   /usr/include/c++/14/sstream \
   /usr/include/c++/14/stdexcept \
@@ -332,6 +360,7 @@ CMakeFiles/fourdrenderer.dir/main.cpp.o: /home/redfalcon/projects/FourDRenderer/
   /usr/include/x86_64-linux-gnu/c++/14/bits/gthr-default.h \
   /usr/include/x86_64-linux-gnu/c++/14/bits/gthr.h \
   /usr/include/x86_64-linux-gnu/c++/14/bits/messages_members.h \
+  /usr/include/x86_64-linux-gnu/c++/14/bits/opt_random.h \
   /usr/include/x86_64-linux-gnu/c++/14/bits/os_defines.h \
   /usr/include/x86_64-linux-gnu/c++/14/bits/time_members.h \
   /usr/include/x86_64-linux-gnu/gnu/stubs-64.h \
@@ -451,6 +480,8 @@ CMakeFiles/fourdrenderer.dir/main.cpp.o: /home/redfalcon/projects/FourDRenderer/
   /usr/lib/linux/uapi/x86/asm/types.h
 
 fourdrenderer: /lib/i386-linux-gnu/libFLAC.so.14 \
+  /lib/i386-linux-gnu/libGLX.so.0 \
+  /lib/i386-linux-gnu/libGLdispatch.so.0 \
   /lib/i386-linux-gnu/libX11-xcb.so.1 \
   /lib/i386-linux-gnu/libX11.so.6 \
   /lib/i386-linux-gnu/libXau.so.6 \
@@ -487,6 +518,8 @@ fourdrenderer: /lib/i386-linux-gnu/libFLAC.so.14 \
   /lib/i386-linux-gnu/libxcb.so.1 \
   /lib/i386-linux-gnu/libxkbcommon.so.0 \
   /lib/x86_64-linux-gnu/libFLAC.so.14 \
+  /lib/x86_64-linux-gnu/libGLX.so.0 \
+  /lib/x86_64-linux-gnu/libGLdispatch.so.0 \
   /lib/x86_64-linux-gnu/libX11-xcb.so.1 \
   /lib/x86_64-linux-gnu/libX11.so.6 \
   /lib/x86_64-linux-gnu/libXau.so.6 \
@@ -535,11 +568,12 @@ fourdrenderer: /lib/i386-linux-gnu/libFLAC.so.14 \
   /usr/lib/x86_64-linux-gnu/libm.so \
   /usr/lib/gcc/x86_64-linux-gnu/14/crtbeginS.o \
   /usr/lib/gcc/x86_64-linux-gnu/14/crtendS.o \
-  /usr/lib/gcc/x86_64-linux-gnu/14/libatomic.so \
   /usr/lib/gcc/x86_64-linux-gnu/14/libgcc.a \
   /usr/lib/gcc/x86_64-linux-gnu/14/libgcc_s.so \
   /usr/lib/gcc/x86_64-linux-gnu/14/libstdc++.so \
   /usr/lib/i386-linux-gnu/libFLAC.so.14 \
+  /usr/lib/i386-linux-gnu/libGLX.so.0 \
+  /usr/lib/i386-linux-gnu/libGLdispatch.so.0 \
   /usr/lib/i386-linux-gnu/libX11-xcb.so.1 \
   /usr/lib/i386-linux-gnu/libX11.so.6 \
   /usr/lib/i386-linux-gnu/libXau.so.6 \
@@ -575,12 +609,15 @@ fourdrenderer: /lib/i386-linux-gnu/libFLAC.so.14 \
   /usr/lib/i386-linux-gnu/libwayland-egl.so.1 \
   /usr/lib/i386-linux-gnu/libxcb.so.1 \
   /usr/lib/i386-linux-gnu/libxkbcommon.so.0 \
+  /usr/lib/x86_64-linux-gnu/libGL.so \
   /usr/lib/x86_64-linux-gnu/libc_nonshared.a \
   /usr/lib/x86_64-linux-gnu/pulseaudio/libpulsecommon-17.0.so \
   CMakeFiles/fourdrenderer.dir/main.cpp.o
 
 
 /usr/lib/x86_64-linux-gnu/pulseaudio/libpulsecommon-17.0.so:
+
+/usr/lib/x86_64-linux-gnu/libGL.so:
 
 /usr/lib/i386-linux-gnu/libwayland-egl.so.1:
 
@@ -620,23 +657,43 @@ fourdrenderer: /lib/i386-linux-gnu/libFLAC.so.14 \
 
 /usr/lib/i386-linux-gnu/libXdmcp.so.6:
 
-/usr/lib/gcc/x86_64-linux-gnu/14/include/movdirintrin.h:
+/usr/lib/i386-linux-gnu/libXau.so.6:
 
-/usr/include/x86_64-linux-gnu/bits/fp-fast.h:
+/usr/lib/i386-linux-gnu/libX11.so.6:
 
-/usr/include/time.h:
+/usr/lib/i386-linux-gnu/libX11-xcb.so.1:
 
-/lib/x86_64-linux-gnu/libXext.so.6:
+/usr/lib/i386-linux-gnu/libGLdispatch.so.0:
 
-/usr/include/c++/14/bits/allocator.h:
+/usr/lib/i386-linux-gnu/libGLX.so.0:
 
-/usr/include/wctype.h:
+/usr/lib/i386-linux-gnu/libFLAC.so.14:
 
-/usr/include/c++/14/filesystem:
+/usr/lib/gcc/x86_64-linux-gnu/14/libstdc++.so:
 
-/usr/include/linux/types.h:
+/usr/lib/gcc/x86_64-linux-gnu/14/libgcc_s.so:
+
+/usr/lib/gcc/x86_64-linux-gnu/14/crtendS.o:
+
+/usr/lib/gcc/x86_64-linux-gnu/14/crtbeginS.o:
+
+/usr/lib/x86_64-linux-gnu/libm.so:
 
 /usr/lib/x86_64-linux-gnu/libSDL2.so:
+
+/lib/x86_64-linux-gnu/libxkbcommon.so.0:
+
+/lib/x86_64-linux-gnu/libvorbisenc.so.2:
+
+/lib/x86_64-linux-gnu/libsndfile.so.1:
+
+/lib/x86_64-linux-gnu/libsamplerate.so.0:
+
+/usr/lib/i386-linux-gnu/libvorbis.so.0:
+
+/lib/x86_64-linux-gnu/libogg.so.0:
+
+/lib/x86_64-linux-gnu/libmpg123.so.0:
 
 /usr/include/linux/errno.h:
 
@@ -644,19 +701,13 @@ fourdrenderer: /lib/i386-linux-gnu/libFLAC.so.14 \
 
 /usr/lib/gcc/x86_64-linux-gnu/14/include/avx512bf16intrin.h:
 
+/lib64/ld-linux-x86-64.so.2:
+
+/usr/include/c++/14/type_traits:
+
 /usr/include/c++/14/tuple:
 
-/usr/include/x86_64-linux-gnu/bits/errno.h:
-
 /usr/include/c++/14/tr1/special_function_util.h:
-
-/usr/include/x86_64-linux-gnu/bits/iscanonical.h:
-
-/usr/include/x86_64-linux-gnu/bits/types/__FILE.h:
-
-/usr/include/c++/14/tr1/poly_hermite.tcc:
-
-/usr/include/c++/14/tr1/gamma.tcc:
 
 /usr/include/c++/14/tr1/ell_integral.tcc:
 
@@ -671,10 +722,6 @@ fourdrenderer: /lib/i386-linux-gnu/libFLAC.so.14 \
 /usr/include/c++/14/tr1/hypergeometric.tcc:
 
 /usr/include/c++/14/pstl/glue_algorithm_defs.h:
-
-/usr/include/math.h:
-
-/usr/include/x86_64-linux-gnu/bits/types/__mbstate_t.h:
 
 /usr/include/c++/14/pstl/execution_defs.h:
 
@@ -696,8 +743,6 @@ fourdrenderer: /lib/i386-linux-gnu/libFLAC.so.14 \
 
 /usr/include/c++/14/bits/functional_hash.h:
 
-/usr/lib/i386-linux-gnu/libX11.so.6:
-
 /usr/include/x86_64-linux-gnu/bits/pthreadtypes.h:
 
 /usr/include/c++/14/fstream:
@@ -716,25 +761,15 @@ fourdrenderer: /lib/i386-linux-gnu/libFLAC.so.14 \
 
 /usr/include/c++/14/ext/alloc_traits.h:
 
-/usr/include/linux/stddef.h:
-
-/usr/include/c++/14/new:
-
-/usr/include/c++/14/ext/aligned_buffer.h:
-
-/usr/include/c++/14/bits/align.h:
-
-/usr/include/c++/14/bits/concept_check.h:
-
-/usr/include/c++/14/atomic:
-
-/usr/include/c++/14/debug/assertions.h:
-
-/usr/lib/gcc/x86_64-linux-gnu/14/include/amxcomplexintrin.h:
+/usr/include/c++/14/chrono:
 
 /usr/include/asm-generic/bitsperlong.h:
 
 /usr/include/c++/14/cwctype:
+
+/usr/include/c++/14/tr1/gamma.tcc:
+
+/lib/i386-linux-gnu/libGLdispatch.so.0:
 
 /usr/include/c++/14/ext/numeric_traits.h:
 
@@ -750,11 +785,13 @@ fourdrenderer: /lib/i386-linux-gnu/libFLAC.so.14 \
 
 /usr/include/c++/14/cerrno:
 
+/lib/x86_64-linux-gnu/libwayland-client.so.0:
+
+/usr/include/c++/14/bits/version.h:
+
 /usr/include/SDL2/SDL_filesystem.h:
 
 /usr/include/c++/14/bits/vector.tcc:
-
-/usr/include/c++/14/bits/uses_allocator_args.h:
 
 /usr/lib/i386-linux-gnu/libcap.so.2:
 
@@ -762,15 +799,23 @@ fourdrenderer: /lib/i386-linux-gnu/libFLAC.so.14 \
 
 /lib/x86_64-linux-gnu/libFLAC.so.14:
 
+/usr/include/c++/14/debug/assertions.h:
+
+/usr/lib/gcc/x86_64-linux-gnu/14/include/amxcomplexintrin.h:
+
+/usr/include/c++/14/bits/unique_lock.h:
+
 /usr/include/c++/14/bits/stringfwd.h:
-
-/usr/include/c++/14/bits/stl_tempbuf.h:
-
-/usr/lib/gcc/x86_64-linux-gnu/14/include/mwaitxintrin.h:
 
 /usr/include/c++/14/streambuf:
 
+/usr/include/KHR/khrplatform.h:
+
 /usr/include/c++/14/bits/string_view.tcc:
+
+/lib/x86_64-linux-gnu/libwayland-cursor.so.0:
+
+/usr/include/SDL2/SDL_metal.h:
 
 /home/redfalcon/projects/FourDRenderer/4DFunctions.h:
 
@@ -778,21 +823,21 @@ fourdrenderer: /lib/i386-linux-gnu/libFLAC.so.14 \
 
 /usr/lib/gcc/x86_64-linux-gnu/14/include/raointintrin.h:
 
+/usr/include/x86_64-linux-gnu/bits/wordsize.h:
+
+/usr/lib/gcc/x86_64-linux-gnu/14/include/avx512vp2intersectintrin.h:
+
 /usr/include/c++/14/bits/stl_raw_storage_iter.h:
-
-/usr/include/x86_64-linux-gnu/bits/byteswap.h:
-
-/usr/lib/i386-linux-gnu/libxcb.so.1:
-
-/usr/lib/linux/uapi/x86/asm/posix_types_64.h:
-
-/usr/include/c++/14/bits/ostream_insert.h:
 
 /usr/include/c++/14/bits/stl_iterator_base_types.h:
 
 /usr/include/SDL2/SDL_rwops.h:
 
 /usr/include/c++/14/bits/stl_iterator_base_funcs.h:
+
+/lib/x86_64-linux-gnu/libpulse.so.0:
+
+/usr/include/SDL2/SDL_joystick.h:
 
 /usr/include/features.h:
 
@@ -804,19 +849,51 @@ fourdrenderer: /lib/i386-linux-gnu/libFLAC.so.14 \
 
 /usr/include/SDL2/SDL_cpuinfo.h:
 
+/usr/include/x86_64-linux-gnu/c++/14/bits/opt_random.h:
+
 /usr/include/c++/14/bits/stl_vector.h:
 
-/usr/include/x86_64-linux-gnu/bits/endianness.h:
+/usr/lib/gcc/x86_64-linux-gnu/14/include/xtestintrin.h:
 
-/usr/include/c++/14/bits/stl_bvector.h:
+/usr/include/c++/14/bits/std_mutex.h:
 
-/usr/include/c++/14/bits/stl_algo.h:
+/usr/include/c++/14/pstl/pstl_config.h:
 
-/usr/include/SDL2/begin_code.h:
+/usr/include/c++/14/bits/std_abs.h:
 
-/usr/include/SDL2/SDL_version.h:
+/usr/include/c++/14/bits/sstream.tcc:
 
-/usr/lib/gcc/x86_64-linux-gnu/14/include/avx512bitalgvlintrin.h:
+/usr/include/c++/14/vector:
+
+/usr/include/c++/14/bits/postypes.h:
+
+/usr/include/x86_64-linux-gnu/bits/stdint-uintn.h:
+
+/usr/lib/gcc/x86_64-linux-gnu/14/include/enqcmdintrin.h:
+
+/usr/include/c++/14/tr1/beta_function.tcc:
+
+/usr/include/c++/14/bits/std_thread.h:
+
+/usr/lib/gcc/x86_64-linux-gnu/14/include/usermsrintrin.h:
+
+/usr/include/c++/14/bits/shared_ptr_atomic.h:
+
+/usr/include/c++/14/bits/shared_ptr.h:
+
+/usr/include/c++/14/bits/range_access.h:
+
+/usr/lib/i386-linux-gnu/libxkbcommon.so.0:
+
+/usr/include/SDL2/SDL_gesture.h:
+
+/usr/lib/gcc/x86_64-linux-gnu/14/include/wmmintrin.h:
+
+/usr/include/c++/14/bits/uses_allocator_args.h:
+
+/usr/include/c++/14/bits/random.h:
+
+/usr/include/c++/14/bits/quoted_string.h:
 
 /usr/include/c++/14/tr1/modified_bessel_func.tcc:
 
@@ -826,29 +903,11 @@ fourdrenderer: /lib/i386-linux-gnu/libFLAC.so.14 \
 
 /lib/x86_64-linux-gnu/libXi.so.6:
 
-/usr/include/c++/14/ostream:
-
-/usr/include/c++/14/pstl/pstl_config.h:
-
-/usr/include/c++/14/bits/std_abs.h:
-
-/usr/include/SDL2/SDL_surface.h:
-
-/usr/lib/gcc/x86_64-linux-gnu/14/include/shaintrin.h:
-
-/lib/i386-linux-gnu/libgbm.so.1:
-
-/lib/x86_64-linux-gnu/libasound.so.2:
-
-/usr/include/SDL2/SDL_scancode.h:
-
 /usr/include/SDL2/SDL_shape.h:
 
 /usr/include/SDL2/SDL_quit.h:
 
 /usr/lib/gcc/x86_64-linux-gnu/14/include/avx512pfintrin.h:
-
-/usr/include/c++/14/tr1/beta_function.tcc:
 
 /usr/include/c++/14/bits/alloc_traits.h:
 
@@ -856,13 +915,73 @@ fourdrenderer: /lib/i386-linux-gnu/libFLAC.so.14 \
 
 /usr/include/SDL2/SDL_keycode.h:
 
-/usr/lib/gcc/x86_64-linux-gnu/14/include/avx512bitalgintrin.h:
+/usr/lib/gcc/x86_64-linux-gnu/14/include/mwaitxintrin.h:
+
+/usr/include/c++/14/bits/stl_tempbuf.h:
+
+/usr/include/linux/stddef.h:
+
+/usr/include/SDL2/SDL_main.h:
+
+/usr/include/SDL2/SDL_endian.h:
+
+/usr/include/c++/14/typeinfo:
+
+/usr/include/c++/14/tr1/exp_integral.tcc:
+
+/usr/include/SDL2/SDL_rect.h:
+
+/usr/lib/x86_64-linux-gnu/crtn.o:
+
+/usr/include/SDL2/SDL_messagebox.h:
+
+/lib/i386-linux-gnu/libXext.so.6:
+
+/usr/include/GL/gl.h:
 
 /usr/include/linux/sched/types.h:
 
 /usr/include/x86_64-linux-gnu/bits/floatn-common.h:
 
-/usr/include/SDL2/SDL_blendmode.h:
+/usr/include/c++/14/bits/fs_fwd.h:
+
+/usr/include/SDL2/SDL_touch.h:
+
+/usr/include/c++/14/bits/stl_tree.h:
+
+/home/redfalcon/projects/FourDRenderer/body.h:
+
+/usr/lib/gcc/x86_64-linux-gnu/14/include/shaintrin.h:
+
+/usr/include/c++/14/bits/random.tcc:
+
+/lib/i386-linux-gnu/libgbm.so.1:
+
+/lib/x86_64-linux-gnu/libasound.so.2:
+
+/usr/include/c++/14/bits/stl_numeric.h:
+
+/usr/lib/gcc/x86_64-linux-gnu/14/include/cetintrin.h:
+
+/usr/include/SDL2/SDL_mutex.h:
+
+/usr/include/c++/14/bits/basic_ios.h:
+
+/usr/include/c++/14/bits/align.h:
+
+/usr/include/c++/14/ext/aligned_buffer.h:
+
+/usr/include/c++/14/bits/concept_check.h:
+
+/lib/x86_64-linux-gnu/libsystemd.so.0:
+
+/usr/include/c++/14/bits/ostream.tcc:
+
+/usr/include/SDL2/SDL_platform.h:
+
+/usr/lib/gcc/x86_64-linux-gnu/14/include/stddef.h:
+
+/lib/i386-linux-gnu/libXcursor.so.1:
 
 /usr/include/c++/14/stdlib.h:
 
@@ -872,81 +991,77 @@ fourdrenderer: /lib/i386-linux-gnu/libFLAC.so.14 \
 
 /lib/x86_64-linux-gnu/libc.so.6:
 
-/lib/x86_64-linux-gnu/libsndfile.so.1:
-
 /usr/include/c++/14/bits/basic_ios.tcc:
 
 /usr/include/c++/14/bits/charconv.h:
 
-/usr/include/SDL2/SDL_platform.h:
+/usr/include/SDL2/SDL_blendmode.h:
 
-/usr/include/stdc-predef.h:
+/usr/include/GL/glext.h:
 
-/usr/lib/i386-linux-gnu/libXrender.so.1:
+/usr/include/linux/posix_types.h:
 
-/usr/lib/gcc/x86_64-linux-gnu/14/include/avx512fp16intrin.h:
+/usr/include/SDL2/SDL_locale.h:
 
-/usr/lib/gcc/x86_64-linux-gnu/14/include/stddef.h:
+/lib/x86_64-linux-gnu/libasyncns.so.0:
 
-/lib/i386-linux-gnu/libXcursor.so.1:
+/usr/include/x86_64-linux-gnu/gnu/stubs-64.h:
 
-/usr/include/SDL2/SDL_mutex.h:
+/lib/i386-linux-gnu/libXi.so.6:
 
-/usr/include/c++/14/bits/basic_ios.h:
+/lib/i386-linux-gnu/libogg.so.0:
 
-/usr/include/SDL2/SDL_events.h:
+/usr/include/endian.h:
 
-/usr/include/x86_64-linux-gnu/c++/14/bits/os_defines.h:
+/lib/x86_64-linux-gnu/libdecor-0.so.0:
 
-/usr/lib/x86_64-linux-gnu/libc_nonshared.a:
+/usr/include/c++/14/bits/localefwd.h:
 
-/usr/include/c++/14/cstddef:
+/usr/include/c++/14/bits/ostream_insert.h:
 
-/usr/include/sched.h:
+/home/redfalcon/projects/FourDRenderer/stl.h:
 
-/usr/include/c++/14/bits/new_allocator.h:
+/home/redfalcon/projects/FourDRenderer/object.h:
 
-/usr/lib/gcc/x86_64-linux-gnu/14/include/gfniintrin.h:
+/usr/include/c++/14/tr1/bessel_function.tcc:
 
-/usr/include/SDL2/SDL_error.h:
+/usr/include/c++/14/math.h:
 
-/usr/include/c++/14/backward/binders.h:
+/usr/include/libintl.h:
 
-/usr/include/c++/14/ext/atomicity.h:
+/usr/include/x86_64-linux-gnu/bits/thread-shared-types.h:
 
-/usr/include/c++/14/bits/char_traits.h:
+/usr/include/c++/14/bits/node_handle.h:
 
-/usr/include/c++/14/bits/hash_bytes.h:
+/home/redfalcon/projects/FourDRenderer/neural.h:
 
-/usr/include/x86_64-linux-gnu/bits/waitflags.h:
-
-/usr/include/SDL2/SDL_timer.h:
-
-/usr/include/c++/14/bits/specfun.h:
-
-/lib/i386-linux-gnu/libmp3lame.so.0:
-
-/usr/include/SDL2/SDL_main.h:
-
-/usr/include/SDL2/SDL_endian.h:
-
-/usr/include/x86_64-linux-gnu/SDL2/_real_SDL_config.h:
-
-/usr/include/x86_64-linux-gnu/bits/pthread_stack_min-dynamic.h:
-
-/usr/lib/gcc/x86_64-linux-gnu/14/include/xmmintrin.h:
-
-/usr/include/alloca.h:
-
-/lib/i386-linux-gnu/libxkbcommon.so.0:
-
-/usr/include/c++/14/ios:
+/usr/include/SDL2/SDL_clipboard.h:
 
 /usr/lib/i386-linux-gnu/libXcursor.so.1:
 
 /usr/include/asm-generic/int-ll64.h:
 
-/usr/lib/x86_64-linux-gnu/libm.so:
+/usr/include/c++/14/ios:
+
+/usr/include/c++/14/iostream:
+
+/usr/include/c++/14/bits/requires_hosted.h:
+
+/usr/lib/x86_64-linux-gnu/libc_nonshared.a:
+
+/usr/include/c++/14/cstddef:
+
+/usr/include/SDL2/SDL_error.h:
+
+/usr/include/c++/14/backward/binders.h:
+
+/usr/include/c++/14/map:
+
+/usr/include/c++/14/ext/atomicity.h:
+
+/usr/include/c++/14/system_error:
+
+/usr/include/SDL2/SDL_misc.h:
 
 /usr/include/c++/14/bits/streambuf.tcc:
 
@@ -958,11 +1073,71 @@ fourdrenderer: /lib/i386-linux-gnu/libFLAC.so.14 \
 
 /usr/include/c++/14/bits/basic_string.h:
 
-/usr/include/c++/14/bits/std_thread.h:
+/usr/include/c++/14/bits/nested_exception.h:
 
-/usr/lib/gcc/x86_64-linux-gnu/14/include/usermsrintrin.h:
+/lib/i386-linux-gnu/libvorbisenc.so.2:
 
-/usr/include/c++/14/bits/shared_ptr_atomic.h:
+/usr/include/SDL2/SDL.h:
+
+/usr/include/c++/14/istream:
+
+/usr/lib/gcc/x86_64-linux-gnu/14/include/float.h:
+
+/usr/include/x86_64-linux-gnu/bits/timesize.h:
+
+/usr/include/c++/14/algorithm:
+
+/usr/include/SDL2/SDL_assert.h:
+
+/usr/include/c++/14/new:
+
+/usr/include/c++/14/mutex:
+
+/usr/include/SDL2/SDL_stdinc.h:
+
+/home/redfalcon/projects/FourDRenderer/gpu_physics.h:
+
+/usr/include/c++/14/bits/atomic_lockfree_defines.h:
+
+/usr/include/c++/14/backward/auto_ptr.h:
+
+/usr/lib/gcc/x86_64-linux-gnu/14/include/avx512vbmi2vlintrin.h:
+
+/usr/include/c++/14/bits/refwrap.h:
+
+/usr/lib/gcc/x86_64-linux-gnu/14/include/sha512intrin.h:
+
+/usr/lib/gcc/x86_64-linux-gnu/14/include/sm4intrin.h:
+
+/usr/include/c++/14/bits/basic_string.tcc:
+
+/usr/include/SDL2/SDL_audio.h:
+
+/usr/include/c++/14/bits/specfun.h:
+
+/lib/i386-linux-gnu/libmp3lame.so.0:
+
+/usr/include/SDL2/SDL_timer.h:
+
+/usr/include/SDL2/SDL_version.h:
+
+/usr/include/c++/14/bits/stl_algo.h:
+
+/usr/include/SDL2/begin_code.h:
+
+/usr/lib/gcc/x86_64-linux-gnu/14/include/avx512bitalgvlintrin.h:
+
+/usr/include/SDL2/SDL_scancode.h:
+
+/usr/include/SDL2/SDL_keyboard.h:
+
+/usr/include/SDL2/SDL_hints.h:
+
+/usr/include/pthread.h:
+
+/usr/include/SDL2/SDL_events.h:
+
+/usr/include/x86_64-linux-gnu/c++/14/bits/os_defines.h:
 
 /usr/include/c++/14/initializer_list:
 
@@ -970,37 +1145,35 @@ fourdrenderer: /lib/i386-linux-gnu/libFLAC.so.14 \
 
 /usr/include/x86_64-linux-gnu/bits/types/timer_t.h:
 
-/usr/include/SDL2/SDL_clipboard.h:
-
-/usr/include/locale.h:
-
 /usr/include/SDL2/SDL_sensor.h:
 
-/usr/include/SDL2/close_code.h:
+/usr/include/SDL2/SDL_power.h:
 
-/usr/include/errno.h:
+/home/redfalcon/projects/FourDRenderer/main.cpp:
 
 /usr/include/c++/14/bits/fs_ops.h:
 
 /usr/lib/gcc/x86_64-linux-gnu/14/include/keylockerintrin.h:
 
-/usr/include/c++/14/tr1/bessel_function.tcc:
+/usr/include/c++/14/condition_variable:
 
-/usr/include/c++/14/math.h:
+/usr/include/SDL2/SDL_haptic.h:
 
-/usr/include/libintl.h:
+/usr/include/SDL2/SDL_mouse.h:
 
-/usr/include/x86_64-linux-gnu/bits/thread-shared-types.h:
+/usr/include/c++/14/tr1/riemann_zeta.tcc:
 
-/usr/include/stdlib.h:
+/usr/include/SDL2/SDL_log.h:
 
-/usr/include/c++/14/istream:
+/usr/include/SDL2/SDL_video.h:
 
-/usr/lib/gcc/x86_64-linux-gnu/14/include/float.h:
+/home/redfalcon/projects/FourDRenderer/training.h:
 
-/usr/include/SDL2/SDL_assert.h:
+/usr/include/x86_64-linux-gnu/c++/14/bits/time_members.h:
 
-/usr/lib/gcc/x86_64-linux-gnu/14/libstdc++.so:
+/usr/include/errno.h:
+
+/usr/include/SDL2/close_code.h:
 
 /usr/include/c++/14/bits/stl_iterator.h:
 
@@ -1010,63 +1183,11 @@ fourdrenderer: /lib/i386-linux-gnu/libFLAC.so.14 \
 
 /lib/x86_64-linux-gnu/libXrandr.so.2:
 
-/usr/include/SDL2/SDL_touch.h:
+/usr/include/c++/14/bits/hash_bytes.h:
 
-/usr/include/c++/14/bits/fs_fwd.h:
+/usr/include/x86_64-linux-gnu/bits/waitflags.h:
 
-/usr/include/SDL2/SDL_guid.h:
-
-/usr/include/x86_64-linux-gnu/bits/floatn.h:
-
-/usr/include/SDL2/SDL_video.h:
-
-/usr/include/SDL2/SDL_rect.h:
-
-/usr/include/c++/14/tr1/exp_integral.tcc:
-
-/usr/include/c++/14/system_error:
-
-/usr/include/SDL2/SDL_misc.h:
-
-/usr/include/SDL2/SDL_haptic.h:
-
-/home/redfalcon/projects/FourDRenderer/main.cpp:
-
-/usr/include/SDL2/SDL_power.h:
-
-/usr/include/x86_64-linux-gnu/bits/atomic_wide_counter.h:
-
-/usr/include/endian.h:
-
-/lib/x86_64-linux-gnu/libdecor-0.so.0:
-
-/usr/include/c++/14/bits/localefwd.h:
-
-/usr/include/c++/14/bits/sstream.tcc:
-
-/usr/include/SDL2/SDL_keyboard.h:
-
-/usr/include/SDL2/SDL_hints.h:
-
-/usr/include/pthread.h:
-
-/usr/include/c++/14/typeinfo:
-
-/usr/lib/x86_64-linux-gnu/crtn.o:
-
-/usr/include/SDL2/SDL_messagebox.h:
-
-/lib/i386-linux-gnu/libXext.so.6:
-
-/usr/lib/linux/uapi/x86/asm/errno.h:
-
-/usr/include/SDL2/SDL_mouse.h:
-
-/usr/include/c++/14/tr1/riemann_zeta.tcc:
-
-/usr/include/SDL2/SDL_log.h:
-
-/usr/include/c++/14/bits/shared_ptr.h:
+/usr/include/c++/14/bits/char_traits.h:
 
 /usr/include/c++/14/bit:
 
@@ -1074,23 +1195,33 @@ fourdrenderer: /lib/i386-linux-gnu/libFLAC.so.14 \
 
 /usr/include/c++/14/bits/chrono.h:
 
-/usr/lib/gcc/x86_64-linux-gnu/14/libgcc_s.so:
+/usr/lib/gcc/x86_64-linux-gnu/14/include/avx512bitalgintrin.h:
+
+/usr/include/c++/14/random:
+
+/usr/include/strings.h:
+
+/usr/include/c++/14/bits/allocator.h:
 
 /usr/include/c++/14/bits/atomic_base.h:
 
-/usr/include/string.h:
-
 /lib/x86_64-linux-gnu/libXss.so.1:
+
+/usr/include/string.h:
 
 /usr/include/c++/14/bits/fs_dir.h:
 
 /usr/include/c++/14/bits/exception.h:
+
+/usr/include/c++/14/ostream:
 
 /usr/include/c++/14/clocale:
 
 /usr/include/x86_64-linux-gnu/c++/14/bits/ctype_inline.h:
 
 /usr/include/c++/14/cwchar:
+
+/usr/include/c++/14/cstring:
 
 /usr/include/c++/14/bits/codecvt.h:
 
@@ -1128,7 +1259,7 @@ fourdrenderer: /lib/i386-linux-gnu/libFLAC.so.14 \
 
 /usr/include/c++/14/bits/cxxabi_init_exception.h:
 
-/usr/lib/gcc/x86_64-linux-gnu/14/libatomic.so:
+/usr/include/SDL2/SDL_surface.h:
 
 /usr/include/c++/14/cctype:
 
@@ -1140,25 +1271,27 @@ fourdrenderer: /lib/i386-linux-gnu/libFLAC.so.14 \
 
 /usr/include/x86_64-linux-gnu/bits/wctype-wchar.h:
 
+/usr/include/x86_64-linux-gnu/bits/iscanonical.h:
+
+/usr/include/c++/14/bits/stl_map.h:
+
 /usr/include/c++/14/bits/fstream.tcc:
+
+/lib/x86_64-linux-gnu/libwayland-egl.so.1:
+
+/usr/include/c++/14/bits/this_thread_sleep.h:
 
 /usr/include/c++/14/bits/invoke.h:
 
 /usr/include/c++/14/bits/ios_base.h:
 
-/usr/include/x86_64-linux-gnu/bits/flt-eval-method.h:
+/usr/lib/x86_64-linux-gnu/libc.so:
 
-/usr/include/linux/posix_types.h:
+/usr/lib/x86_64-linux-gnu/Scrt1.o:
 
-/usr/include/SDL2/SDL_locale.h:
+/usr/include/c++/14/bits/stl_uninitialized.h:
 
-/usr/include/SDL2/SDL_stdinc.h:
-
-/usr/include/c++/14/bits/atomic_lockfree_defines.h:
-
-/usr/include/c++/14/backward/auto_ptr.h:
-
-/usr/lib/gcc/x86_64-linux-gnu/14/include/avx512vbmi2vlintrin.h:
+/usr/include/c++/14/bits/locale_classes.h:
 
 /usr/lib/gcc/x86_64-linux-gnu/14/include/fxsrintrin.h:
 
@@ -1174,11 +1307,15 @@ fourdrenderer: /lib/i386-linux-gnu/libFLAC.so.14 \
 
 /usr/include/c++/14/bits/memoryfwd.h:
 
-/lib/i386-linux-gnu/libvorbisenc.so.2:
+/usr/include/c++/14/filesystem:
 
-/usr/include/SDL2/SDL.h:
+/usr/include/c++/14/bits/new_allocator.h:
 
-/usr/include/c++/14/bits/nested_exception.h:
+/usr/lib/gcc/x86_64-linux-gnu/14/include/gfniintrin.h:
+
+/usr/include/sched.h:
+
+/usr/include/wctype.h:
 
 /usr/include/c++/14/bits/parse_numbers.h:
 
@@ -1194,41 +1331,79 @@ fourdrenderer: /lib/i386-linux-gnu/libFLAC.so.14 \
 
 /usr/include/c++/14/bits/predefined_ops.h:
 
-/usr/include/c++/14/bits/quoted_string.h:
+/usr/include/linux/types.h:
 
-/usr/include/c++/14/bits/range_access.h:
+/usr/include/locale.h:
 
-/usr/lib/i386-linux-gnu/libxkbcommon.so.0:
+/usr/include/x86_64-linux-gnu/bits/types/__mbstate_t.h:
 
-/usr/include/SDL2/SDL_gesture.h:
+/usr/include/math.h:
 
-/usr/lib/gcc/x86_64-linux-gnu/14/include/wmmintrin.h:
+/usr/include/c++/14/tr1/poly_hermite.tcc:
 
-/usr/include/c++/14/bits/basic_string.tcc:
+/usr/include/x86_64-linux-gnu/bits/types/__FILE.h:
 
-/usr/include/SDL2/SDL_audio.h:
+/usr/include/stdc-predef.h:
 
-/usr/include/c++/14/bits/refwrap.h:
+/usr/lib/i386-linux-gnu/libXrender.so.1:
 
-/usr/lib/gcc/x86_64-linux-gnu/14/include/sha512intrin.h:
+/usr/lib/gcc/x86_64-linux-gnu/14/include/avx512fp16intrin.h:
 
-/usr/lib/gcc/x86_64-linux-gnu/14/include/sm4intrin.h:
+/lib/x86_64-linux-gnu/libvorbis.so.0:
 
-/usr/include/strings.h:
+/usr/include/stdio.h:
 
-/usr/include/c++/14/iostream:
+/usr/lib/linux/uapi/x86/asm/errno.h:
 
-/usr/include/c++/14/bits/requires_hosted.h:
+/usr/include/stdlib.h:
+
+/usr/include/time.h:
+
+/usr/include/x86_64-linux-gnu/bits/pthreadtypes-arch.h:
+
+/lib/x86_64-linux-gnu/libX11-xcb.so.1:
+
+/usr/include/x86_64-linux-gnu/bits/setjmp.h:
+
+/home/redfalcon/projects/FourDRenderer/brain.h:
+
+/lib/x86_64-linux-gnu/libXext.so.6:
+
+/usr/include/x86_64-linux-gnu/SDL2/_real_SDL_config.h:
+
+/usr/include/x86_64-linux-gnu/bits/pthread_stack_min-dynamic.h:
+
+/usr/lib/gcc/x86_64-linux-gnu/14/include/xmmintrin.h:
+
+/usr/include/alloca.h:
+
+/lib/i386-linux-gnu/libxkbcommon.so.0:
+
+/usr/include/x86_64-linux-gnu/bits/atomic_wide_counter.h:
+
+/usr/include/x86_64-linux-gnu/bits/byteswap.h:
+
+/usr/lib/i386-linux-gnu/libxcb.so.1:
+
+/usr/lib/linux/uapi/x86/asm/posix_types_64.h:
 
 /usr/include/x86_64-linux-gnu/bits/cpu-set.h:
 
-/usr/include/c++/14/vector:
+/usr/include/c++/14/bits/stl_bvector.h:
 
-/usr/include/c++/14/bits/postypes.h:
+/usr/include/x86_64-linux-gnu/bits/endianness.h:
 
-/usr/include/x86_64-linux-gnu/bits/stdint-uintn.h:
+/usr/include/x86_64-linux-gnu/bits/errno.h:
 
-/usr/lib/gcc/x86_64-linux-gnu/14/include/enqcmdintrin.h:
+/usr/include/SDL2/SDL_guid.h:
+
+/usr/include/x86_64-linux-gnu/bits/floatn.h:
+
+/usr/include/x86_64-linux-gnu/bits/flt-eval-method.h:
+
+/usr/include/x86_64-linux-gnu/bits/fp-fast.h:
+
+/usr/lib/gcc/x86_64-linux-gnu/14/include/movdirintrin.h:
 
 /usr/include/x86_64-linux-gnu/bits/libc-header-start.h:
 
@@ -1258,12 +1433,6 @@ fourdrenderer: /lib/i386-linux-gnu/libFLAC.so.14 \
 
 /usr/include/x86_64-linux-gnu/bits/mathcalls.h:
 
-/usr/include/x86_64-linux-gnu/bits/setjmp.h:
-
-/lib/x86_64-linux-gnu/libX11-xcb.so.1:
-
-/usr/include/x86_64-linux-gnu/bits/pthreadtypes-arch.h:
-
 /usr/include/c++/14/stdexcept:
 
 /usr/include/x86_64-linux-gnu/bits/select.h:
@@ -1271,8 +1440,6 @@ fourdrenderer: /lib/i386-linux-gnu/libFLAC.so.14 \
 /usr/include/x86_64-linux-gnu/bits/time.h:
 
 /usr/include/x86_64-linux-gnu/bits/stdint-intn.h:
-
-/lib/x86_64-linux-gnu/libvorbisenc.so.2:
 
 /usr/include/x86_64-linux-gnu/bits/stdint-least.h:
 
@@ -1287,6 +1454,8 @@ fourdrenderer: /lib/i386-linux-gnu/libFLAC.so.14 \
 /usr/include/x86_64-linux-gnu/bits/stdlib-bsearch.h:
 
 /usr/include/x86_64-linux-gnu/bits/types/clockid_t.h:
+
+/usr/include/c++/14/pstl/glue_numeric_defs.h:
 
 /usr/include/x86_64-linux-gnu/bits/types/struct___jmp_buf_tag.h:
 
@@ -1306,17 +1475,13 @@ fourdrenderer: /lib/i386-linux-gnu/libFLAC.so.14 \
 
 /lib/i386-linux-gnu/libX11-xcb.so.1:
 
-/usr/include/c++/14/algorithm:
-
-/usr/include/x86_64-linux-gnu/bits/timesize.h:
-
 /usr/include/x86_64-linux-gnu/bits/types.h:
 
-/usr/lib/gcc/x86_64-linux-gnu/14/include/avx512ifmaintrin.h:
+/lib/x86_64-linux-gnu/libmvec.so.1:
 
 /usr/include/c++/14/ctime:
 
-/lib/x86_64-linux-gnu/libmvec.so.1:
+/usr/lib/gcc/x86_64-linux-gnu/14/include/avx512ifmaintrin.h:
 
 /usr/include/x86_64-linux-gnu/bits/types/__fpos64_t.h:
 
@@ -1324,13 +1489,9 @@ fourdrenderer: /lib/i386-linux-gnu/libFLAC.so.14 \
 
 /usr/include/x86_64-linux-gnu/bits/types/__sigset_t.h:
 
+/usr/include/c++/14/bits/stl_multimap.h:
+
 /usr/lib/gcc/x86_64-linux-gnu/14/include/pconfigintrin.h:
-
-/usr/lib/i386-linux-gnu/libFLAC.so.14:
-
-/usr/include/c++/14/debug/debug.h:
-
-/usr/include/x86_64-linux-gnu/bits/types/clock_t.h:
 
 /usr/include/x86_64-linux-gnu/bits/types/cookie_io_functions_t.h:
 
@@ -1358,11 +1519,13 @@ fourdrenderer: /lib/i386-linux-gnu/libFLAC.so.14 \
 
 /usr/include/x86_64-linux-gnu/bits/types/time_t.h:
 
-/usr/include/wchar.h:
-
 /usr/include/x86_64-linux-gnu/bits/stdlib-float.h:
 
+/usr/include/wchar.h:
+
 /usr/lib/gcc/x86_64-linux-gnu/14/include/tbmintrin.h:
+
+/lib/x86_64-linux-gnu/libGLX.so.0:
 
 /usr/include/x86_64-linux-gnu/bits/types/wint_t.h:
 
@@ -1398,15 +1561,9 @@ fourdrenderer: /lib/i386-linux-gnu/libFLAC.so.14 \
 
 /usr/include/x86_64-linux-gnu/sys/cdefs.h:
 
-/usr/include/x86_64-linux-gnu/c++/14/bits/time_members.h:
+/usr/lib/x86_64-linux-gnu/libgcc_s.so.1:
 
-/lib/x86_64-linux-gnu/libasyncns.so.0:
-
-/usr/include/x86_64-linux-gnu/gnu/stubs-64.h:
-
-/lib/i386-linux-gnu/libXi.so.6:
-
-/lib/i386-linux-gnu/libogg.so.0:
+/usr/include/x86_64-linux-gnu/gnu/stubs.h:
 
 /usr/lib/gcc/x86_64-linux-gnu/14/include/stdint.h:
 
@@ -1454,23 +1611,11 @@ CMakeFiles/fourdrenderer.dir/main.cpp.o:
 
 /usr/lib/gcc/x86_64-linux-gnu/14/include/avx512vldqintrin.h:
 
-/usr/include/c++/14/bits/version.h:
-
-/lib/x86_64-linux-gnu/libwayland-client.so.0:
-
 /usr/lib/gcc/x86_64-linux-gnu/14/include/avx512fp16vlintrin.h:
 
 /usr/include/x86_64-linux-gnu/bits/waitstatus.h:
 
 /usr/lib/gcc/x86_64-linux-gnu/14/include/avx512ifmavlintrin.h:
-
-/usr/include/c++/14/bits/stl_uninitialized.h:
-
-/usr/lib/x86_64-linux-gnu/Scrt1.o:
-
-/usr/include/c++/14/bits/locale_classes.h:
-
-/usr/lib/x86_64-linux-gnu/libc.so:
 
 /usr/lib/gcc/x86_64-linux-gnu/14/include/avx512vbmi2intrin.h:
 
@@ -1484,10 +1629,6 @@ CMakeFiles/fourdrenderer.dir/main.cpp.o:
 
 /usr/lib/gcc/x86_64-linux-gnu/14/include/mwaitintrin.h:
 
-/usr/include/x86_64-linux-gnu/bits/wordsize.h:
-
-/usr/lib/gcc/x86_64-linux-gnu/14/include/avx512vp2intersectintrin.h:
-
 /usr/lib/gcc/x86_64-linux-gnu/14/include/amxtileintrin.h:
 
 /usr/lib/gcc/x86_64-linux-gnu/14/include/avx512vp2intersectvlintrin.h:
@@ -1496,17 +1637,21 @@ CMakeFiles/fourdrenderer.dir/main.cpp.o:
 
 /usr/lib/gcc/x86_64-linux-gnu/14/include/avx512vpopcntdqintrin.h:
 
+/usr/lib/gcc/x86_64-linux-gnu/14/libgcc.a:
+
+/usr/lib/gcc/x86_64-linux-gnu/14/include/avx512vpopcntdqvlintrin.h:
+
 /usr/lib/gcc/x86_64-linux-gnu/14/include/clflushoptintrin.h:
 
 /usr/lib/gcc/x86_64-linux-gnu/14/include/avxifmaintrin.h:
+
+/usr/include/c++/14/numeric:
 
 /usr/lib/gcc/x86_64-linux-gnu/14/include/avxneconvertintrin.h:
 
 /usr/lib/i386-linux-gnu/libdecor-0.so.0:
 
 /usr/lib/gcc/x86_64-linux-gnu/14/include/avxvnniint16intrin.h:
-
-/lib/x86_64-linux-gnu/libxcb.so.1:
 
 /usr/lib/gcc/x86_64-linux-gnu/14/include/avxvnniint8intrin.h:
 
@@ -1519,10 +1664,6 @@ CMakeFiles/fourdrenderer.dir/main.cpp.o:
 /usr/lib/i386-linux-gnu/libopus.so.0:
 
 /usr/lib/gcc/x86_64-linux-gnu/14/include/bmiintrin.h:
-
-/usr/lib/gcc/x86_64-linux-gnu/14/crtendS.o:
-
-/usr/lib/gcc/x86_64-linux-gnu/14/include/cetintrin.h:
 
 /usr/include/c++/14/cmath:
 
@@ -1566,6 +1707,8 @@ CMakeFiles/fourdrenderer.dir/main.cpp.o:
 
 /usr/lib/gcc/x86_64-linux-gnu/14/include/prfchwintrin.h:
 
+/home/redfalcon/projects/FourDRenderer/physics.h:
+
 /usr/include/stdint.h:
 
 /usr/lib/gcc/x86_64-linux-gnu/14/include/rdseedintrin.h:
@@ -1579,6 +1722,8 @@ CMakeFiles/fourdrenderer.dir/main.cpp.o:
 /usr/include/SDL2/SDL_thread.h:
 
 /usr/lib/gcc/x86_64-linux-gnu/14/include/sm3intrin.h:
+
+/usr/include/c++/14/bits/erase_if.h:
 
 /usr/lib/gcc/x86_64-linux-gnu/14/include/tsxldtrkintrin.h:
 
@@ -1606,12 +1751,6 @@ CMakeFiles/fourdrenderer.dir/main.cpp.o:
 
 /usr/lib/gcc/x86_64-linux-gnu/14/include/xsaveoptintrin.h:
 
-/usr/include/SDL2/SDL_metal.h:
-
-/lib/x86_64-linux-gnu/libwayland-cursor.so.0:
-
-/usr/lib/gcc/x86_64-linux-gnu/14/include/xtestintrin.h:
-
 /usr/lib/i386-linux-gnu/libsamplerate.so.0:
 
 /usr/include/c++/14/bits/uses_allocator.h:
@@ -1619,6 +1758,12 @@ CMakeFiles/fourdrenderer.dir/main.cpp.o:
 /usr/lib/linux/uapi/x86/asm/bitsperlong.h:
 
 /lib/i386-linux-gnu/libFLAC.so.14:
+
+/usr/include/c++/14/debug/debug.h:
+
+/usr/include/x86_64-linux-gnu/bits/types/clock_t.h:
+
+/lib/i386-linux-gnu/libGLX.so.0:
 
 /usr/include/c++/14/bits/exception_defines.h:
 
@@ -1674,6 +1819,10 @@ CMakeFiles/fourdrenderer.dir/main.cpp.o:
 
 /lib/i386-linux-gnu/libxcb.so.1:
 
+/lib/x86_64-linux-gnu/libxcb.so.1:
+
+/lib/x86_64-linux-gnu/libGLdispatch.so.0:
+
 /lib/x86_64-linux-gnu/libXau.so.6:
 
 /usr/lib/gcc/x86_64-linux-gnu/14/include/smmintrin.h:
@@ -1687,47 +1836,3 @@ CMakeFiles/fourdrenderer.dir/main.cpp.o:
 /usr/include/SDL2/SDL_hidapi.h:
 
 /lib/x86_64-linux-gnu/libffi.so.8:
-
-/lib/x86_64-linux-gnu/libmpg123.so.0:
-
-/usr/lib/i386-linux-gnu/libvorbis.so.0:
-
-/lib/x86_64-linux-gnu/libogg.so.0:
-
-/usr/include/SDL2/SDL_joystick.h:
-
-/lib/x86_64-linux-gnu/libpulse.so.0:
-
-/lib/x86_64-linux-gnu/libsamplerate.so.0:
-
-/usr/include/c++/14/bits/ostream.tcc:
-
-/lib/x86_64-linux-gnu/libsystemd.so.0:
-
-/usr/include/stdio.h:
-
-/lib/x86_64-linux-gnu/libvorbis.so.0:
-
-/usr/include/c++/14/bits/this_thread_sleep.h:
-
-/lib/x86_64-linux-gnu/libwayland-egl.so.1:
-
-/lib/x86_64-linux-gnu/libxkbcommon.so.0:
-
-/usr/include/c++/14/type_traits:
-
-/lib64/ld-linux-x86-64.so.2:
-
-/usr/include/x86_64-linux-gnu/gnu/stubs.h:
-
-/usr/lib/x86_64-linux-gnu/libgcc_s.so.1:
-
-/usr/lib/gcc/x86_64-linux-gnu/14/crtbeginS.o:
-
-/usr/lib/gcc/x86_64-linux-gnu/14/include/avx512vpopcntdqvlintrin.h:
-
-/usr/lib/gcc/x86_64-linux-gnu/14/libgcc.a:
-
-/usr/lib/i386-linux-gnu/libX11-xcb.so.1:
-
-/usr/lib/i386-linux-gnu/libXau.so.6:

@@ -157,6 +157,8 @@ public:
     uint32_t color;
     float spaceDensity;
     vec4 densityDir;
+    float mouthDist = 1e9f;
+    float arcCx = 0, arcCw = 0;
 
     sdf_return(){
         dist = -1.0f;
@@ -278,7 +280,7 @@ public:
     }
 
     vec4 feltToPhys(const sdf_return& s, vec4 dir){
-        if(s.densityDir.mag() == 0.0f) return dir / s.spaceDensity;    // isotropic
+        if(s.densityDir.mag() == 0.0f) return dir / s.spaceDensity;
         float a = dir.dot(s.densityDir);
         return dir + s.densityDir * (a * (1.0f / s.spaceDensity - 1.0f));
     }
@@ -308,13 +310,15 @@ public:
         vec4 t;
         float u0x = (start.x - c.x) / rho, u0w = (start.w - c.w) / rho;
         float cr = u0x * qw - u0w * qx, dt = u0x * qx + u0w * qw;
-        float theta = std::atan2(dir ? cr : -cr, dt);          // 0 at start .. pi at end
+        float theta = std::atan2(dir ? cr : -cr, dt);
         float sArc = rho * theta, L = rho * (float)M_PI;
 
         auto smooth = [](float a, float b, float x){ float h = std::clamp((x - a) / (b - a), 0.0f, 1.0f); return h*h*(3 - 2*h); };
-        float e0 = r + sharpness, e1 = e0 + 1.0f;               // stay at 1 through the mouth + fillet, ramp over 1 unit
+        float e0 = r + sharpness, e1 = e0 + 1.0f;
         float ramp = smooth(e0, e1, sArc) * smooth(e0, e1, L - sArc);
+        float mouthDist = 0.0f;
         if(qx * side.x + qw * side.y >= 0.0f){
+            mouthDist = std::min(sArc, L - sArc);
             float qm = vec2(qx, qw).mag();
             float inPlane = vec2(qx, qw).mag() - rho;
             float perp2   = (p.y - c.y)*(p.y - c.y) + (p.z - c.z)*(p.z - c.z);
@@ -329,7 +333,57 @@ public:
         sdf_return out(d_tube - r);
         out.densityDir = t;
         out.spaceDensity = 1.0f + (density - 1.0f) * ramp;
+        out.mouthDist = mouthDist;
+        out.arcCx = c.x;
+        out.arcCw = c.w;
         return out;
+    }
+
+    // Rotate a 4D vector in the xw plane by angle a (+x turns toward +w, the sense of densityDir).
+    static vec4 rotXW(const vec4& v, float a){
+        float c = std::cos(a), s = std::sin(a);
+        return vec4(v.x * c - v.w * s, v.y, v.z, v.x * s + v.w * c);
+    }
+
+    // True when p is in the constant-density middle of an arc tube (same test as the shader).
+    bool inArcTube(const sdf_return& throat){
+        float minStep = 0.1f * wormholeRad;
+        float safeAlong = throat.mouthDist - (wormholeRad + sharpness + 1.0f);
+        return throat.dist < sharpness && safeAlong > minStep && throat.densityDir.mag() > 0.0f;
+    }
+
+    float arcStep(vec4& p, vec4 dir, const sdf_return& throat, float density, float f){
+        vec4  c4 = vec4(throat.arcCx, 0, 0, throat.arcCw);
+        vec4  q0 = p - c4;
+        float r0 = std::sqrt(q0.x * q0.x + q0.w * q0.w);
+        vec4  t  = vec4(-q0.w / r0, 0, 0, q0.x / r0);
+        float dt = dir.dot(t);
+
+        p = p + (dir - t * dt) * f;
+
+        vec4  off  = p - c4;
+        float rOff = std::sqrt(off.x * off.x + off.w * off.w);
+        float ang  = (dt / density) * f / (0.5f * (r0 + rOff));
+        off = rotXW(off, ang);
+        float rNew = std::sqrt(off.x * off.x + off.w * off.w);
+        off.x *= rOff / rNew;  off.w *= rOff / rNew;
+        p = c4 + off;
+        return ang;
+    }
+
+    void bendAxis(const vec4& p, const sdf_return& throat, const vec4& n, vec4& t, vec4& g, float& k){
+        vec4  q  = p - vec4(throat.arcCx, 0, 0, throat.arcCw);
+        float r  = std::sqrt(q.x * q.x + q.w * q.w);
+        t = vec4(-q.w / r, 0, 0, q.x / r);
+        vec4  er  = vec4(q.x / r, 0, 0, q.w / r);
+        vec4  erT = er - n * er.dot(n);
+        float gm  = erT.mag();
+        g = (gm > 1e-8f) ? erT / gm : vec4();
+        k = (gm > 1e-8f) ? gm / r : 0.0f;
+    }
+    vec4 bendRotate(const vec4& v, const vec4& t, const vec4& g, float angle){
+        if(angle == 0.0f) return v;
+        return rotAB(v, t, t * std::cos(angle) + g * std::sin(angle));
     }
 
     sdf_return sdf_hypercylinder_xw(vec4 p, vec4 c, float r){
@@ -427,8 +481,8 @@ public:
             sdf_return there = space_sdf(p);
             vec4 t0 = here.densityDir, t1 = there.densityDir;
             if(here.spaceDensity < 1.0f && t0.mag() > 0.0f && t1.mag() > 0.0f){
-                if(t0.dot(t1) < 0.0f) t1 = t1 * -1.0f;      // guard against a sign flip
-                dir = rotAB(dir, t0, t1);                    // carry dir around the bend
+                if(t0.dot(t1) < 0.0f) t1 = t1 * -1.0f;
+                dir = rotAB(dir, t0, t1);
             }
 
             vec4 n = spaceNorm(p);

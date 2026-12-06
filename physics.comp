@@ -1,0 +1,818 @@
+#version 430
+// Body physics on the GPU (gpu_physics.h): body.h's ragdoll step and physics.h's floor contacts and sleeping,
+// for many bodies at once. One workgroup per body; it runs uSubsteps fixed steps of uH seconds.
+//
+// The maths and the order of every ordered part are body.h's / physics.h's (see those for what each phase
+// does): the solver passes and position fixes run on thread 0 in the CPU's order; what the CPU does in a
+// loop whose iterations don't affect each other (joint setup, contact finding, integration, the floor
+// push-out of each part, the sleep check) runs across the threads. Results agree with the CPU closely but
+// not bit for bit (GPU rounding and its sin / cos / acos differ in the last bits).
+//
+// Matrices: GLSL mat3 M holds body.h's Mat3 m as M[c][r] = m[r][c] (so M * v is m * v).
+// Collisions: the floor (y = 0, sdf::scene_sdf) only. The space (for re-centring the body's frame) is
+// 4DFunctions.h's space_sdf, with its sizes from uSpace / uWormholePos.
+
+layout(local_size_x = 64) in;
+
+const int NP = 14;            // parts      (Body::PART_COUNT)
+const int NJ = 13;            // joints     (Body::JOINT_COUNT)
+const int NC = NP * 8;        // corners
+const int MAXS = 256;         // self contacts per body per step (more are dropped)
+const int NPAIRS = NP * NP;
+const float PI = 3.14159265358979;
+
+// ---- buffers (layouts match gpu_physics.h) ----
+struct PartS  { vec4 x; vec4 R0; vec4 R1; vec4 R2; vec4 v; vec4 w; };            // R: rows
+struct JointS { vec4 ts; vec4 sv; vec4 res; };
+    // ts: targetX, targetY, servoX, servoY; sv: servoVX, servoVY, relaxed, warm (last step's rows valid);
+    // res: stiffness, damping, strength
+struct BodyS {
+    vec4 position; vec4 rot0; vec4 rot1; vec4 rot2;      // rotation rows
+    vec4 E0; vec4 E1; vec4 E2; vec4 B0; vec4 B1; vec4 B2; vec4 normal;
+    vec4 velocity; vec4 angVel;                          // shove (Object::velocity / angularVelocity)
+    vec4 params;                                         // mass, friction, halfThickness, flags (1 gravity, 2 collision, 4 fixed)
+    vec4 sleep;                                          // asleep, stillTime, lastPoints valid
+    PartS parts[NP];
+    JointS joints[NJ];
+};
+struct JointWarm { vec4 pivotAcc; vec4 a; vec4 b; };    // a: twistAcc, lockAcc0, lockAcc1; b: acc0, acc1, lim0, lim1
+struct PartC  { vec4 pivot; vec4 center; vec4 hs; ivec4 info; };     // hs: half sizes, w: sample radius; info: parent, first sample, samples
+struct JointC { vec4 rest; vec4 dirX; vec4 dirY; vec4 lims; };       // lims: minX, maxX, minY, maxY
+struct SelfC  { ivec4 ab; vec4 s; vec4 ra; vec4 rb; vec4 n; vec4 t1; vec4 t2; vec4 m; vec4 l; };
+    // m: gap, mass, massT1, massT2; l: ln, lt1, lt2
+struct FloorC { ivec4 i; vec4 r; vec4 n; vec4 l; };    // i: point, part, impact; n.w: friction; l.x: ln
+
+layout(std430, binding = 0) buffer Bodies   { BodyS bodies[]; };
+layout(std430, binding = 1) buffer Warm     { JointWarm warm[]; };          // NJ per body
+layout(std430, binding = 2) buffer FloorLn  { float floorLn[]; };           // NC per body: last step's push (0: none)
+layout(std430, binding = 3) buffer LastPts  { vec4 lastPts[]; };            // NC per body
+layout(std430, binding = 4) buffer Selfs    { SelfC selfs[]; };             // MAXS per body (scratch)
+layout(std430, binding = 5) buffer Floors   { FloorC floors[]; };           // NC per body (scratch)
+layout(std430, binding = 6) readonly buffer Consts {
+    vec4   misc;                                         // totalVolume
+    vec4   comRest;
+    PartC  pc[NP];
+    JointC jc[NJ];
+    vec4   samples[];                                    // every part's edge points (part-local)
+};
+
+uniform int   uBodies, uSubsteps, uIterations, uPosIterations;
+uniform float uH, uImpactSpeed, uSleepSpeed, uSleepTime;
+uniform vec4  uGravity;
+uniform vec4  uSpace;          // sharpness, throatLength, wormholeRad, spaceRad
+uniform vec4  uWormholePos;
+
+const float RELAXED_DAMPING = 1.0, BAUMGARTE = 0.2, SELF_FRICTION = 0.3, SELF_SKIN = 0.004, SKIN = 0.002;
+const int GRAVITY = 1, COLLISION = 2, FIXED = 4;
+
+// ---- this body, in shared memory ----
+shared vec3  X[NP], V[NP], W[NP];
+shared mat3  R[NP], II[NP];
+shared float IM[NP];                                     // 1 / part mass
+shared vec4  fPos, fB0, fB1, fB2, fN, fE0, fE1, fE2, fVel;
+shared mat3  fRot;
+shared vec3  fAng;
+shared float bMass, bFric;
+shared int   bFlags;
+shared float sAsleep, sStill, sPtsValid;
+shared vec4  jTS[NJ], jSV[NJ], jRes[NJ];
+// this step's joint rows (body.h JointRows)
+shared vec3  rRp[NJ], rRc[NJ], rPerr[NJ], rAx0[NJ], rAx1[NJ], rAx2[NJ], rMass[NJ], rValue[NJ], rPivotAcc[NJ];
+shared mat3  rInvK[NJ];
+shared float rTwist[NJ];
+shared vec2  rLock[NJ], rAcc[NJ], rMaxAcc[NJ], rRate[NJ], rLim[NJ];
+// contact bookkeeping
+shared int   pairCount[NPAIRS], pairOff[NPAIRS];
+shared int   nSelf, nFloor;
+shared int   cornerFlag[NC], cornerOff[NC];
+shared float fastest[64];
+// fixJointAngles, spread over lanes: the joint's coordinates and the 6 nudged ones for its slopes
+shared vec3  faV, faSl[6];
+shared bool  faMoved[3];
+
+// ---- matrices (body.h Mat3) ----
+mat3 rowsM(vec3 r0, vec3 r1, vec3 r2){ return transpose(mat3(r0, r1, r2)); }
+float el(mat3 M, int r, int c){ return M[c][r]; }
+mat3 axisAngle(vec3 v){
+    float th = sqrt(v.x*v.x + v.y*v.y + v.z*v.z);
+    if(th < 1e-12) return mat3(1.0);
+    float x = v.x / th, y = v.y / th, z = v.z / th, c = cos(th), s = sin(th), t = 1.0 - c;
+    return rowsM(vec3(t*x*x + c,   t*x*y - s*z, t*x*z + s*y),
+                 vec3(t*x*y + s*z, t*y*y + c,   t*y*z - s*x),
+                 vec3(t*x*z - s*y, t*y*z + s*x, t*z*z + c));
+}
+mat3 inverse3(mat3 M){                                   // Mat3::inverse (zero if singular)
+    float a00 = el(M,0,0), a01 = el(M,0,1), a02 = el(M,0,2), a10 = el(M,1,0), a11 = el(M,1,1), a12 = el(M,1,2),
+          a20 = el(M,2,0), a21 = el(M,2,1), a22 = el(M,2,2);
+    float c00 = a11*a22 - a12*a21, c01 = a12*a20 - a10*a22, c02 = a10*a21 - a11*a20;
+    float det = a00*c00 + a01*c01 + a02*c02;
+    if(abs(det) < 1e-30) return mat3(0.0);
+    float id = 1.0 / det;
+    return rowsM(vec3(c00 * id, (a02*a21 - a01*a22) * id, (a01*a12 - a02*a11) * id),
+                 vec3(c01 * id, (a00*a22 - a02*a20) * id, (a02*a10 - a00*a12) * id),
+                 vec3(c02 * id, (a01*a20 - a00*a21) * id, (a00*a11 - a01*a10) * id));
+}
+mat3 orthonormalize(mat3 M){
+    vec3 c0 = M[0], c1 = M[1];
+    c0 = c0 * (1.0 / sqrt(dot(c0, c0)));
+    c1 = c1 - c0 * dot(c0, c1);
+    c1 = c1 * (1.0 / sqrt(dot(c1, c1)));
+    return mat3(c0, c1, cross(c0, c1));
+}
+
+// ---- the body's frame (object.h) ----
+vec4 toWorld(vec3 l){ return fPos + fB0 * l.x + fB1 * l.y + fB2 * l.z; }
+vec4 toWorldDir(vec3 l){ return fB0 * l.x + fB1 * l.y + fB2 * l.z; }
+vec3 dirToLocal(vec4 d){ return vec3(dot(d, fB0), dot(d, fB1), dot(d, fB2)); }
+vec3 local3(vec4 p){ vec4 d = p - fPos; return vec3(dot(d, fB0), dot(d, fB1), dot(d, fB2)); }
+
+// ---- parts ----
+float partMass(int i){ vec3 h = pc[i].hs.xyz; return 8.0 * h.x * h.y * h.z / misc.x * bMass; }
+mat3 computeInvInertia(int i){
+    float m = partMass(i); vec3 h = pc[i].hs.xyz;
+    vec3 d = vec3(m / 3.0 * (h.y*h.y + h.z*h.z), m / 3.0 * (h.x*h.x + h.z*h.z), m / 3.0 * (h.x*h.x + h.y*h.y));
+    mat3 inv = mat3(vec3(1.0 / d.x, 0, 0), vec3(0, 1.0 / d.y, 0), vec3(0, 0, 1.0 / d.z));
+    return R[i] * inv * transpose(R[i]);
+}
+vec3 cornerLocal(int idx){
+    int i = idx / 8, c = idx % 8;
+    vec3 h = pc[i].hs.xyz;
+    return X[i] + R[i] * vec3((c & 1) != 0 ? h.x : -h.x, (c & 2) != 0 ? h.y : -h.y, (c & 4) != 0 ? h.z : -h.z);
+}
+float boxDistance(int i, vec3 q){
+    vec3 b = transpose(R[i]) * (q - X[i]), h = pc[i].hs.xyz;
+    vec3 d = abs(b) - h;
+    vec3 o = max(d, 0.0);
+    return sqrt(o.x*o.x + o.y*o.y + o.z*o.z) + min(max(d.x, max(d.y, d.z)), 0.0);
+}
+vec3 boxNormal(int b, vec3 q){
+    vec3 l = transpose(R[b]) * (q - X[b]), h = pc[b].hs.xyz;
+    vec3 d = abs(l) - h;
+    vec3 sg = vec3(l.x < 0.0 ? -1.0 : 1.0, l.y < 0.0 ? -1.0 : 1.0, l.z < 0.0 ? -1.0 : 1.0);
+    vec3 nl;
+    if(d.x > 0.0 || d.y > 0.0 || d.z > 0.0) nl = max(d, 0.0) * sg;
+    else {
+        int k = d.x > d.y ? (d.x > d.z ? 0 : 2) : (d.y > d.z ? 1 : 2);
+        nl = vec3(k == 0 ? sg.x : 0.0, k == 1 ? sg.y : 0.0, k == 2 ? sg.z : 0.0);
+    }
+    float m = sqrt(dot(nl, nl));
+    return R[b] * (m > 1e-9 ? nl * (1.0 / m) : vec3(0, 1, 0));
+}
+float pointMass(int i, vec3 r, vec3 d){ vec3 rd = cross(r, d); return IM[i] + dot(rd, II[i] * rd); }
+void applyImpulse(int i, vec3 r, vec3 P){ V[i] += P * IM[i]; W[i] += II[i] * cross(r, P); }
+void applyAng(int i, vec3 L){ W[i] += II[i] * L; }
+void movePart(int i, vec3 dx, vec3 dth){
+    X[i] += dx;
+    R[i] = axisAngle(dth) * R[i];
+    II[i] = computeInvInertia(i);
+}
+vec3 centreOfMass(){
+    vec3 c = vec3(0.0);
+    for(int i = 0; i < NP; ++i) c += X[i] * (partMass(i) / bMass);
+    return c;
+}
+bool jointed(int a, int b){ return pc[a].info.x == b || pc[b].info.x == a; }
+
+// ---- joints (body.h) ----
+// acos as the CPU's (correctly rounded): the GPU's built-in one is a few ulp off near 1, where small swings
+// are, which the joints' numerical slopes magnify. 1 - c is exact there.
+float acosAccurate(float c){ return atan(sqrt(max((1.0 - c) * (1.0 + c), 0.0)), c); }
+
+mat3 swingMatrix(int j, float x, float y){
+    float angle = sqrt(x * x + y * y);
+    if(angle < 1e-6) return mat3(1.0);
+    vec3 axis = cross(jc[j].rest.xyz, (jc[j].dirX.xyz * x + jc[j].dirY.xyz * y) / angle);
+    return axisAngle(axis * (angle * PI / 180.0));
+}
+vec3 jointCoords(int j, mat3 Rp, mat3 Rc){                // (x, y in degrees, twist in radians)
+    vec3 rest = jc[j].rest.xyz, dX = jc[j].dirX.xyz, dY = jc[j].dirY.xyz;
+    mat3 rel = transpose(Rp) * Rc;
+    vec3 d = rel * rest;
+    float c = clamp(dot(rest, d), -1.0, 1.0);
+    vec3 perp = d - rest * c;
+    float s = sqrt(dot(perp, perp));
+    float x = 0.0, y = 0.0;
+    if(s >= 1e-7){
+        float th = acosAccurate(c) * 180.0 / PI;
+        x = th * dot(perp, dX) / s;
+        y = th * dot(perp, dY) / s;
+    }
+    mat3 twist = transpose(swingMatrix(j, x, y)) * rel;
+    vec3 q = twist * dX;
+    return vec3(x, y, atan(dot(cross(dX, q), rest), dot(dX, q)));
+}
+// d(coordinates)/d(turn of the child about the parent's axis a), numerically (as prepareJoint)
+vec3 coordSlopes(int j, int a, mat3 Rp, mat3 Rc, out vec3 plus, out vec3 minus){
+    const float e = 1e-3;
+    vec3 ax = Rp * vec3(a == 0 ? 1.0 : 0.0, a == 1 ? 1.0 : 0.0, a == 2 ? 1.0 : 0.0);
+    plus  = jointCoords(j, Rp, axisAngle(ax * e) * Rc);
+    minus = jointCoords(j, Rp, axisAngle(ax * -e) * Rc);
+    return vec3(0.0);
+}
+float wrapTwist(float dv){ if(dv > PI) dv -= 2.0 * PI; if(dv < -PI) dv += 2.0 * PI; return dv; }
+
+// prepareJoint's geometry and muscle (not its impulses: prepareImpulses does those, in order)
+void prepareJoint(int j, float h){
+    int c = j + 1, p = pc[c].info.x;
+    vec3 pivot = pc[c].pivot.xyz;
+    rRp[j] = R[p] * (pivot - pc[p].center.xyz);
+    rRc[j] = R[c] * (pivot - pc[c].center.xyz);
+    rPerr[j] = (X[c] + rRc[j]) - (X[p] + rRp[j]);
+    mat3 iP = II[p], iC = II[c];
+    float im = IM[p] + IM[c];
+    vec3 col[3];
+    for(int a = 0; a < 3; ++a){
+        vec3 e = vec3(a == 0 ? 1.0 : 0.0, a == 1 ? 1.0 : 0.0, a == 2 ? 1.0 : 0.0);
+        col[a] = e * im + cross(iC * cross(rRc[j], e), rRc[j]) + cross(iP * cross(rRp[j], e), rRp[j]);
+    }
+    rInvK[j] = inverse3(mat3(col[0], col[1], col[2]));
+    vec3 value = jointCoords(j, R[p], R[c]);
+    rValue[j] = value;
+    vec3 g[3];                                           // g[c].k = d(value c)/d(turn about axis k)
+    for(int k = 0; k < 3; ++k){
+        vec3 vp, vm;
+        coordSlopes(j, k, R[p], R[c], vp, vm);
+        for(int q = 0; q < 3; ++q){
+            float dv = vp[q] - vm[q];
+            if(q == 2) dv = wrapTwist(dv);
+            g[q][k] = dv / (2.0 * 1e-3);
+        }
+    }
+    vec3 ax[3];
+    for(int q = 0; q < 3; ++q){
+        ax[q] = R[p] * g[q];
+        float kk = dot(ax[q], (iP + iC) * ax[q]);
+        rMass[j][q] = kk > 1e-12 ? 1.0 / kk : 0.0;
+    }
+    rAx0[j] = ax[0]; rAx1[j] = ax[1]; rAx2[j] = ax[2];
+    rPivotAcc[j] = vec3(0.0); rTwist[j] = 0.0;
+    rLock[j] = vec2(0.0); rAcc[j] = vec2(0.0); rLim[j] = vec2(0.0); rMaxAcc[j] = vec2(0.0); rRate[j] = vec2(0.0);
+    bool relaxed = jSV[j].z > 0.5;
+    if(!relaxed){
+        vec4 lims = jc[j].lims;
+        for(int q = 0; q < 2; ++q){
+            float lo = q == 0 ? lims.x : lims.z, hi = q == 0 ? lims.y : lims.w;
+            float sx = jTS[j][2 + q], sv = jSV[j][q];
+            float t = clamp(jTS[j][q], lo, hi), k = jRes[j].x, d = jRes[j].y;
+            sv = (sv - h * k * (sx - t)) / (1.0 + h * d + h * h * k);
+            sx += h * sv;
+            if(sx < lo || sx > hi){ sx = clamp(sx, lo, hi); sv = 0.0; }
+            jTS[j][2 + q] = sx; jSV[j][q] = sv;
+            float axl = sqrt(dot(ax[q], ax[q]));
+            rRate[j][q] = sv + (sx - value[q]) * (BAUMGARTE / h);
+            rMaxAcc[j][q] = axl > 0.0 ? jRes[j].z * h / axl : 0.0;
+        }
+    }
+}
+vec3 rowAxis(int j, int q){ return q == 0 ? rAx0[j] : (q == 1 ? rAx1[j] : rAx2[j]); }
+void angular(int j, int q, float l){
+    int c = j + 1, p = pc[c].info.x;
+    vec3 a = rowAxis(j, q);
+    applyAng(c, a * l); applyAng(p, a * -l);
+}
+float rateOf(int j, int q){ int c = j + 1, p = pc[c].info.x; return dot(rowAxis(j, q), W[c] - W[p]); }
+
+// prepareJoint's warm start and relaxed friction, joint after joint (thread 0)
+void prepareImpulses(int b, float h){
+    for(int j = 0; j < NJ; ++j){
+        int c = j + 1, p = pc[c].info.x;
+        vec4 lims = jc[j].lims;
+        bool relaxed = jSV[j].z > 0.5;
+        if(jSV[j].w > 0.5){
+            const float keep = 0.9;
+            JointWarm last = warm[b * NJ + j];
+            rPivotAcc[j] = last.pivotAcc.xyz * keep;
+            rTwist[j] = last.a.x * keep;
+            applyImpulse(c, rRc[j], rPivotAcc[j]);
+            applyImpulse(p, rRp[j], -rPivotAcc[j]);
+            vec3 ang = vec3(0.0, 0.0, rTwist[j]);
+            for(int q = 0; q < 2; ++q){
+                float lo = q == 0 ? lims.x : lims.z, hi = q == 0 ? lims.y : lims.w;
+                if(lo == hi){ rLock[j][q] = last.a[1 + q] * keep; ang[q] += rLock[j][q]; continue; }
+                const float zone = 5.0;
+                if(rValue[j][q] > hi - zone) rLim[j][q] = min(last.b[2 + q] * keep, 0.0);
+                else if(rValue[j][q] < lo + zone) rLim[j][q] = max(last.b[2 + q] * keep, 0.0);
+                if(!relaxed) rAcc[j][q] = clamp(last.b[q] * keep, -rMaxAcc[j][q], rMaxAcc[j][q]);
+                ang[q] += rLim[j][q] + rAcc[j][q];
+            }
+            for(int q = 0; q < 3; ++q) angular(j, q, ang[q]);
+        }
+        if(relaxed){
+            for(int q = 0; q < 2; ++q){
+                float rate = rateOf(j, q);
+                float l = -rMass[j][q] * rate * (h * RELAXED_DAMPING) / (1.0 + h * RELAXED_DAMPING);
+                angular(j, q, l);
+            }
+        }
+        jSV[j].w = 1.0;
+    }
+}
+
+void solveJoint(int j, float h){
+    int c = j + 1, p = pc[c].info.x;
+    vec4 lims = jc[j].lims;
+    vec3 gap = (V[c] + cross(W[c], rRc[j])) - (V[p] + cross(W[p], rRp[j]));
+    vec3 imp = (rInvK[j] * (gap + rPerr[j] * (BAUMGARTE / h))) * -1.0;
+    rPivotAcc[j] += imp;
+    applyImpulse(c, rRc[j], imp);
+    applyImpulse(p, rRp[j], imp * -1.0);
+    if(rMass[j].z > 0.0){
+        float l = -rMass[j].z * (rateOf(j, 2) + rValue[j].z * (BAUMGARTE / h));
+        rTwist[j] += l;
+        angular(j, 2, l);
+    }
+    bool relaxed = jSV[j].z > 0.5;
+    for(int q = 0; q < 2; ++q){
+        float m = rMass[j][q];
+        if(m <= 0.0) continue;
+        float lo = q == 0 ? lims.x : lims.z, hi = q == 0 ? lims.y : lims.w, x = rValue[j][q];
+        if(lo == hi){
+            float l = -m * (rateOf(j, q) + (x - lo) * (BAUMGARTE / h));
+            rLock[j][q] += l;
+            angular(j, q, l);
+            continue;
+        }
+        if(!relaxed){
+            float l = -m * (rateOf(j, q) - rRate[j][q]);
+            float old = rAcc[j][q]; rAcc[j][q] = clamp(old + l, -rMaxAcc[j][q], rMaxAcc[j][q]);
+            angular(j, q, rAcc[j][q] - old);
+        }
+        const float zone = 5.0;
+        if(x > hi - zone){
+            float C = x - hi;
+            float bias = C > 0.0 ? C * (BAUMGARTE / h) : C / h;
+            float l = -m * (rateOf(j, q) + bias);
+            float old = rLim[j][q]; rLim[j][q] = min(old + l, 0.0);
+            angular(j, q, rLim[j][q] - old);
+        } else if(x < lo + zone){
+            float C = x - lo;
+            float bias = C < 0.0 ? C * (BAUMGARTE / h) : C / h;
+            float l = -m * (rateOf(j, q) + bias);
+            float old = rLim[j][q]; rLim[j][q] = max(old + l, 0.0);
+            angular(j, q, rLim[j][q] - old);
+        }
+    }
+}
+
+// Called by every lane (t: this lane) in uniform control flow: the same as body.h's fixJointAngles, in the
+// same order and with the same arithmetic (so the same results), but the 7 jointCoords evaluations (the
+// coordinates and the slopes' nudged ones) run on lanes 0-6 at once; lane 0 does the moves.
+void fixJointAnglesPar(int j, int t){
+    const float e = 1e-3;
+    int c = j + 1, p = pc[c].info.x;
+    if(t < 7){
+        mat3 Rp = R[p], Rc = R[c];
+        if(t == 6) faV = jointCoords(j, Rp, Rc);
+        else {
+            int a = t >> 1;
+            vec3 ax = Rp * vec3(a == 0 ? 1.0 : 0.0, a == 1 ? 1.0 : 0.0, a == 2 ? 1.0 : 0.0);
+            faSl[t] = jointCoords(j, Rp, axisAngle(ax * ((t & 1) == 0 ? e : -e)) * Rc);
+        }
+    }
+    barrier();
+    vec4 lims = jc[j].lims;
+    vec3 v = faV;
+    vec3 want = vec3(clamp(v.x, lims.x, lims.y), clamp(v.y, lims.z, lims.w), 0.0);
+    bool haveSlopes = true, haveInertia = false;         // (lane 0's)
+    mat3 iP = mat3(0.0), iC = mat3(0.0);
+    for(int k = 0; k < 3; ++k){
+        float err = v[k] - want[k];                      // (the same on every lane)
+        if(abs(err) < (k == 2 ? 1e-4 : 0.01)) continue;
+        if(!haveSlopes){                                 // a move since: the slopes again, at the new pose
+            if(t < 6){
+                mat3 Rp = R[p], Rc = R[c];
+                int a = t >> 1;
+                vec3 ax = Rp * vec3(a == 0 ? 1.0 : 0.0, a == 1 ? 1.0 : 0.0, a == 2 ? 1.0 : 0.0);
+                faSl[t] = jointCoords(j, Rp, axisAngle(ax * ((t & 1) == 0 ? e : -e)) * Rc);
+            }
+            barrier();
+            haveSlopes = true;
+        }
+        if(t == 0){
+            if(!haveInertia){ iP = II[p]; iC = II[c]; haveInertia = true; }   // (as body.h: taken once per joint)
+            vec3 g;
+            for(int a = 0; a < 3; ++a){
+                float dv = faSl[2 * a][k] - faSl[2 * a + 1][k];
+                if(k == 2) dv = wrapTwist(dv);
+                g[a] = dv / (2.0 * 1e-3);
+            }
+            vec3 axis = R[p] * g;
+            float kk = dot(axis, (iP + iC) * axis);
+            faMoved[k] = kk >= 1e-12;
+            if(faMoved[k]){
+                vec3 L = axis * (-err / kk);
+                movePart(c, vec3(0.0), iC * L);
+                movePart(p, vec3(0.0), iP * L * -1.0);
+            }
+        }
+        barrier();
+        if(faMoved[k]) haveSlopes = false;
+    }
+}
+
+void fixJointPosition(int j){
+    int c = j + 1, p = pc[c].info.x;
+    vec3 pivot = pc[c].pivot.xyz;
+    vec3 rp = R[p] * (pivot - pc[p].center.xyz), rc = R[c] * (pivot - pc[c].center.xyz);
+    vec3 err = (X[c] + rc) - (X[p] + rp);
+    if(dot(err, err) < 1e-12) return;
+    mat3 iP = II[p], iC = II[c];
+    float im = IM[p] + IM[c];
+    vec3 col[3];
+    for(int a = 0; a < 3; ++a){
+        vec3 e = vec3(a == 0 ? 1.0 : 0.0, a == 1 ? 1.0 : 0.0, a == 2 ? 1.0 : 0.0);
+        col[a] = e * im + cross(iC * cross(rc, e), rc) + cross(iP * cross(rp, e), rp);
+    }
+    vec3 P = inverse3(mat3(col[0], col[1], col[2])) * err * -1.0;
+    movePart(c, P * IM[c], iC * cross(rc, P));
+    movePart(p, P * -IM[p], iP * cross(rp, P * -1.0));
+}
+
+// ---- self-collision (body.h) ----
+// Contacts of pair (a, b) (pair index a * NP + b): count only, or write them from slot `at`.
+int selfPair(int pair, int b, int at, bool write){
+    int a = pair / NP, o = pair % NP;
+    if(a == o || jointed(a, o)) return 0;
+    vec3 q = transpose(R[o]) * (X[a] - X[o]), hb = pc[o].hs.xyz;
+    float reach = pc[a].hs.w + SELF_SKIN;
+    if(abs(q.x) > hb.x + reach || abs(q.y) > hb.y + reach || abs(q.z) > hb.z + reach) return 0;
+    int n = 0;
+    int s0 = pc[a].info.y, s1 = s0 + pc[a].info.z;
+    for(int s = s0; s < s1; ++s){
+        vec3 sp = samples[s].xyz;
+        vec3 p = X[a] + R[a] * sp;
+        float gap = boxDistance(o, p);
+        if(gap >= SELF_SKIN) continue;
+        if(write && at + n < MAXS){
+            SelfC c;
+            c.ab = ivec4(a, o, 0, 0);
+            c.s = vec4(sp, 0.0);
+            vec3 ra = p - X[a], rb = p - X[o];
+            vec3 nn = boxNormal(o, p);
+            vec3 t = abs(nn.x) < 0.9 ? vec3(1, 0, 0) : vec3(0, 1, 0);
+            vec3 t1 = cross(nn, t); t1 = t1 * (1.0 / sqrt(dot(t1, t1)));
+            vec3 t2 = cross(nn, t1);
+            float k0 = pointMass(a, ra, nn) + pointMass(o, rb, nn);
+            float k1 = pointMass(a, ra, t1) + pointMass(o, rb, t1);
+            float k2 = pointMass(a, ra, t2) + pointMass(o, rb, t2);
+            c.ra = vec4(ra, 0.0); c.rb = vec4(rb, 0.0); c.n = vec4(nn, 0.0); c.t1 = vec4(t1, 0.0); c.t2 = vec4(t2, 0.0);
+            c.m = vec4(gap, k0 > 0.0 ? 1.0 / k0 : 0.0, k1 > 0.0 ? 1.0 / k1 : 0.0, k2 > 0.0 ? 1.0 / k2 : 0.0);
+            c.l = vec4(0.0);
+            selfs[b * MAXS + at + n] = c;
+        }
+        ++n;
+    }
+    return n;
+}
+vec3 selfRelVel(SelfC c){
+    int a = c.ab.x, o = c.ab.y;
+    return (V[a] + cross(W[a], c.ra.xyz)) - (V[o] + cross(W[o], c.rb.xyz));
+}
+void solveSelf(int b, int pass, float h){
+    int n = nSelf;
+    for(int k = 0; k < n; ++k){
+        int idx = b * MAXS + (pass % 2 == 0 ? k : n - 1 - k);
+        SelfC c = selfs[idx];
+        int a = c.ab.x, o = c.ab.y;
+        vec3 nn = c.n.xyz;
+        vec3 v = selfRelVel(c);
+        float allowed = c.m.x > 0.0 ? -c.m.x / h : 0.0;
+        float l = c.m.y * (allowed - dot(v, nn));
+        float old = c.l.x; c.l.x = max(old + l, 0.0);
+        vec3 P = nn * (c.l.x - old);
+        applyImpulse(a, c.ra.xyz, P); applyImpulse(o, c.rb.xyz, P * -1.0);
+        v = selfRelVel(c);
+        float lim = SELF_FRICTION * c.l.x;
+        float o1 = c.l.y; c.l.y = clamp(o1 - c.m.z * dot(v, c.t1.xyz), -lim, lim);
+        float o2 = c.l.z; c.l.z = clamp(o2 - c.m.w * dot(v, c.t2.xyz), -lim, lim);
+        P = c.t1.xyz * (c.l.y - o1) + c.t2.xyz * (c.l.z - o2);
+        applyImpulse(a, c.ra.xyz, P); applyImpulse(o, c.rb.xyz, P * -1.0);
+        selfs[idx].l = c.l;
+    }
+}
+void pushSelfApart(int b){
+    for(int k = 0; k < nSelf; ++k){
+        SelfC c = selfs[b * MAXS + k];
+        int a = c.ab.x, o = c.ab.y;
+        vec3 p = X[a] + R[a] * c.s.xyz;
+        float gap = boxDistance(o, p);
+        if(gap >= 0.0) continue;
+        vec3 n = boxNormal(o, p), ra = p - X[a], rb = p - X[o];
+        float k0 = pointMass(a, ra, n) + pointMass(o, rb, n);
+        if(k0 <= 0.0) continue;
+        float l = -gap * 0.8 / k0;
+        mat3 iA = II[a];
+        movePart(a, n * (l * IM[a]), iA * cross(ra, n) * l);
+        mat3 iO = II[o];
+        movePart(o, n * (-l * IM[o]), iO * cross(rb, n) * -l);
+    }
+}
+
+// ---- the floor (physics.h: contactNormal of sdf::scene_sdf, which is the floor y = 0) ----
+vec4 floorNormal(vec4 p, vec4 n){
+    const float e = 0.001;
+    vec4 g = vec4((p.y) - (p.y), (p.y + e) - (p.y - e), (p.y) - (p.y), (p.y) - (p.y));
+    g = g - n * dot(g, n);
+    float m = length(g);
+    return m > 1e-9 ? g / m : vec4(0, 1, 0, 0);
+}
+float floorInvMass(int i, vec3 r, vec3 n){ vec3 rn = cross(r, n); return IM[i] + dot(rn, II[i] * rn); }
+void solveFloor(int b, int pass){
+    int n = nFloor;
+    for(int k = 0; k < n; ++k){
+        int idx = b * NC + (pass % 2 == 0 ? k : n - 1 - k);
+        FloorC c = floors[idx];
+        int i = c.i.y;
+        vec3 r = c.r.xyz, nn = c.n.xyz;
+        float kk = floorInvMass(i, r, nn);
+        if(kk <= 0.0) continue;
+        float vn = dot(V[i] + cross(W[i], r), nn);
+        float old = c.l.x;
+        c.l.x = max(old - vn / kk, 0.0);
+        applyImpulse(i, r, nn * (c.l.x - old));
+        floors[idx].l.x = c.l.x;
+        vec3 rel = V[i] + cross(W[i], r);
+        vec3 vt = rel - nn * dot(rel, nn);
+        float ts = length(vt);
+        if(ts < 1e-7 || c.l.x <= 0.0) continue;
+        vec3 t = vt / ts;
+        float kt = floorInvMass(i, r, t);
+        if(kt <= 0.0) continue;
+        float lt = min(ts / kt, c.n.w * c.l.x);
+        applyImpulse(i, r, t * -lt);
+    }
+}
+
+// ---- the space (4DFunctions.h sdf: space_sdf's distance, spaceNorm, projectToSpace, tangentFrame) ----
+float hypercylinder(vec4 p, vec4 c, float r){ return length(vec2(p.x - c.x, p.w - c.w)) - r; }
+float extrudeSphere(vec4 p, vec4 c, float r, float h){
+    float d = length(p.xyz - c.xyz) - r;
+    float dw = abs(p.w - c.w) - h / 2.0;
+    float ed = max(d, 0.0), edw = max(dw, 0.0);
+    return min(max(d, dw), 0.0) + sqrt(ed * ed + edw * edw);
+}
+float arcTube(vec4 p, vec4 start, vec4 end, bool dir, float r){
+    vec4 c = (start + end) * 0.5;
+    vec2 d = vec2(end.x - start.x, end.w - start.w);
+    float rho = length(d) * 0.5;
+    vec2 side = dir ? vec2(d.y, -d.x) : vec2(-d.y, d.x);
+    float qx = p.x - c.x, qw = p.w - c.w;
+    float dt;
+    if(qx * side.x + qw * side.y >= 0.0){
+        float inPlane = length(vec2(qx, qw)) - rho;
+        float perp2 = (p.y - c.y) * (p.y - c.y) + (p.z - c.z) * (p.z - c.z);
+        dt = sqrt(inPlane * inPlane + perp2);
+    } else dt = min(length(p - start), length(p - end));
+    return dt - r;
+}
+float spaceSdf(vec4 p){
+    float sharp = uSpace.x, T = uSpace.y, wr = uSpace.z, SR = uSpace.w;
+    float a = min(min(hypercylinder(p, vec4(0, 0, 0, -SR), SR), hypercylinder(p, vec4(0, 0, 0, T + SR), SR)),
+                  hypercylinder(p, vec4(0, 0, 0, T * 2.0 + SR * 3.0), SR));
+    float w0 = extrudeSphere(p, uWormholePos, wr, T);
+    float w1 = arcTube(p, vec4(10, 1, 0, -10), vec4(10, 1, 0, T * 2.0 + SR * 3.0), true, wr);
+    float b = min(w0, w1);
+    vec2 q = max(vec2(sharp - a, sharp - b), 0.0);
+    return max(min(a, b), sharp) - length(q);
+}
+vec4 spaceNorm(vec4 p){
+    const float eps = 0.005;
+    vec4 g = vec4(spaceSdf(p + vec4(eps, 0, 0, 0)) - spaceSdf(p - vec4(eps, 0, 0, 0)),
+                  spaceSdf(p + vec4(0, eps, 0, 0)) - spaceSdf(p - vec4(0, eps, 0, 0)),
+                  spaceSdf(p + vec4(0, 0, eps, 0)) - spaceSdf(p - vec4(0, 0, eps, 0)),
+                  spaceSdf(p + vec4(0, 0, 0, eps)) - spaceSdf(p - vec4(0, 0, 0, eps)));
+    float m = length(g);
+    return m < 1e-8 ? vec4(0.0) : g / m;
+}
+vec4 projectToSpace(vec4 p){
+    for(int i = 0; i < 5; ++i){
+        float d = spaceSdf(p);
+        if(abs(d) < 1e-5) break;
+        vec4 n = spaceNorm(p);
+        if(length(n) == 0.0) break;
+        p = p - n * d;
+    }
+    return p;
+}
+void refreshFrame(){
+    fPos = projectToSpace(fPos);
+    vec4 n = spaceNorm(fPos);
+    vec4 axes[4] = vec4[4](vec4(1, 0, 0, 0), vec4(0, 1, 0, 0), vec4(0, 0, 1, 0), vec4(0, 0, 0, 1));
+    vec4 o[3] = vec4[3](vec4(0.0), vec4(0.0), vec4(0.0));
+    int k = 0;
+    for(int i = 0; i < 4 && k < 3; ++i){
+        vec4 v = axes[i] - n * dot(axes[i], n);
+        for(int q = 0; q < k; ++q) v = v - o[q] * dot(v, o[q]);
+        if(length(v) > 0.1) o[k++] = v / length(v);
+    }
+    fE0 = o[0]; fE1 = o[1]; fE2 = o[2];
+    fN = spaceNorm(fPos);
+    fRot = orthonormalize(fRot);
+    fB0 = fE0 * el(fRot, 0, 0) + fE1 * el(fRot, 1, 0) + fE2 * el(fRot, 2, 0);
+    fB1 = fE0 * el(fRot, 0, 1) + fE1 * el(fRot, 1, 1) + fE2 * el(fRot, 2, 1);
+    fB2 = fE0 * el(fRot, 0, 2) + fE1 * el(fRot, 1, 2) + fE2 * el(fRot, 2, 2);
+}
+
+// ---- load / store ----
+void load(int b, int t){
+    if(t == 0){
+        BodyS s = bodies[b];
+        fPos = s.position; fRot = rowsM(s.rot0.xyz, s.rot1.xyz, s.rot2.xyz);
+        fE0 = s.E0; fE1 = s.E1; fE2 = s.E2; fB0 = s.B0; fB1 = s.B1; fB2 = s.B2; fN = s.normal;
+        fVel = s.velocity; fAng = s.angVel.xyz;
+        bMass = s.params.x; bFric = s.params.y; bFlags = int(s.params.w);
+        sAsleep = s.sleep.x; sStill = s.sleep.y; sPtsValid = s.sleep.z;
+    }
+    barrier();
+    if(t < NP){
+        PartS p = bodies[b].parts[t];
+        X[t] = p.x.xyz; R[t] = rowsM(p.R0.xyz, p.R1.xyz, p.R2.xyz); V[t] = p.v.xyz; W[t] = p.w.xyz;
+        IM[t] = 1.0 / partMass(t);
+        II[t] = computeInvInertia(t);
+    }
+    if(t < NJ){ JointS j = bodies[b].joints[t]; jTS[t] = j.ts; jSV[t] = j.sv; jRes[t] = j.res; }
+    barrier();
+}
+void store(int b, int t){
+    if(t == 0){
+        bodies[b].position = fPos;
+        bodies[b].rot0 = vec4(el(fRot, 0, 0), el(fRot, 0, 1), el(fRot, 0, 2), 0.0);
+        bodies[b].rot1 = vec4(el(fRot, 1, 0), el(fRot, 1, 1), el(fRot, 1, 2), 0.0);
+        bodies[b].rot2 = vec4(el(fRot, 2, 0), el(fRot, 2, 1), el(fRot, 2, 2), 0.0);
+        bodies[b].E0 = fE0; bodies[b].E1 = fE1; bodies[b].E2 = fE2;
+        bodies[b].B0 = fB0; bodies[b].B1 = fB1; bodies[b].B2 = fB2; bodies[b].normal = fN;
+        bodies[b].velocity = fVel; bodies[b].angVel = vec4(fAng, 0.0);
+        bodies[b].sleep = vec4(sAsleep, sStill, sPtsValid, 0.0);
+    }
+    if(t < NP){
+        mat3 M = R[t];
+        bodies[b].parts[t] = PartS(vec4(X[t], 0.0), vec4(el(M, 0, 0), el(M, 0, 1), el(M, 0, 2), 0.0),
+                                   vec4(el(M, 1, 0), el(M, 1, 1), el(M, 1, 2), 0.0), vec4(el(M, 2, 0), el(M, 2, 1), el(M, 2, 2), 0.0),
+                                   vec4(V[t], 0.0), vec4(W[t], 0.0));
+    }
+    if(t < NJ){ bodies[b].joints[t].ts = jTS[t]; bodies[b].joints[t].sv = jSV[t]; }
+}
+
+void main(){
+    int b = int(gl_WorkGroupID.x), t = int(gl_LocalInvocationID.x);
+    if(b >= uBodies) return;
+    load(b, t);
+    float h = uH;
+    for(int step = 0; step < uSubsteps; ++step){
+        // a body given a velocity wakes up (PhysicsWorld::substep)
+        if(t == 0 && sAsleep > 0.5 && (length(fVel) > 0.0 || fAng != vec3(0.0))){ sAsleep = 0.0; sStill = 0.0; sPtsValid = 0.0; }
+        barrier();
+        if(sAsleep > 0.5 || (bFlags & FIXED) != 0) break;     // (the same for every thread)
+
+        // ---- beginStep: shove, gravity, joints, self-contacts ----
+        if(t == 0 && (length(fVel) > 0.0 || fAng != vec3(0.0))){
+            vec3 dv = dirToLocal(fVel), w = fAng, com = centreOfMass();
+            for(int i = 0; i < NP; ++i){ V[i] += dv + cross(w, X[i] - com); W[i] += w; }
+            fVel = vec4(0.0); fAng = vec3(0.0);
+        }
+        barrier();
+        if(t < NP && (bFlags & GRAVITY) != 0) V[t] += dirToLocal(uGravity) * h;
+        barrier();
+        if(t < NJ) prepareJoint(t, h);
+        barrier();
+        if(t == 0) prepareImpulses(b, h);
+        for(int k = t; k < NPAIRS; k += 64) pairCount[k] = selfPair(k, b, 0, false);
+        barrier();
+        if(t == 0){
+            int total = 0;
+            for(int k = 0; k < NPAIRS; ++k){ pairOff[k] = total; total += pairCount[k]; }
+            nSelf = min(total, MAXS);
+        }
+        barrier();
+        for(int k = t; k < NPAIRS; k += 64) if(pairCount[k] > 0 && pairOff[k] < MAXS) selfPair(k, b, pairOff[k], true);
+
+        // ---- floor contacts (PhysicsWorld::substep) ----
+        bool collide = (bFlags & COLLISION) != 0;
+        for(int k = t; k < NC; k += 64) cornerFlag[k] = (collide && toWorld(cornerLocal(k)).y < SKIN) ? 1 : 0;
+        barrier();
+        if(t == 0){
+            int total = 0;
+            for(int k = 0; k < NC; ++k){ cornerOff[k] = total; total += cornerFlag[k]; }
+            nFloor = total;
+        }
+        barrier();
+        for(int k = t; k < NC; k += 64) if(cornerFlag[k] != 0){
+            int i = k / 8;
+            vec4 p = toWorld(cornerLocal(k));
+            vec4 n = floorNormal(p, fN);
+            FloorC c;
+            c.i = ivec4(k, i, 0, 0);
+            c.r = vec4(local3(p) - X[i], 0.0);
+            c.n = vec4(dirToLocal(n), bFric);
+            c.l = vec4(0.0);
+            floors[b * NC + cornerOff[k]] = c;
+        }
+        memoryBarrierBuffer();
+        barrier();
+        if(t == 0){
+            // warm start: resting contacts begin with most of last step's push; impacts don't
+            for(int k = 0; k < nFloor; ++k){
+                int idx = b * NC + k;
+                FloorC c = floors[idx];
+                int i = c.i.y;
+                vec3 r = c.r.xyz, nn = c.n.xyz;
+                bool impact = dot(V[i] + cross(W[i], r), nn) < -uImpactSpeed;
+                floors[idx].i.z = impact ? 1 : 0;
+                float last = floorLn[b * NC + c.i.x];
+                if(last == 0.0) continue;
+                float ln = last * 0.9;
+                floors[idx].l.x = ln;
+                applyImpulse(i, r, nn * ln);
+            }
+            // ---- velocity: joints and contacts together (PhysicsWorld::substep) ----
+            for(int it = 0; it < uIterations; ++it){
+                if(it % 2 == 0) for(int j = 0; j < NJ; ++j) solveJoint(j, h);
+                else            for(int j = NJ - 1; j >= 0; --j) solveJoint(j, h);
+                solveSelf(b, it, h);
+                solveFloor(b, it);
+            }
+        }
+        memoryBarrierBuffer();
+        barrier();
+        // warm starts for the next step
+        for(int k = t; k < NC; k += 64) floorLn[b * NC + k] = 0.0;
+        if(t < NJ) warm[b * NJ + t] = JointWarm(vec4(rPivotAcc[t], 0.0), vec4(rTwist[t], rLock[t], 0.0), vec4(rAcc[t], rLim[t]));
+        memoryBarrierBuffer();
+        barrier();
+        for(int k = t; k < nFloor; k += 64){
+            FloorC c = floors[b * NC + k];
+            if(c.l.x > 0.0 && c.i.z == 0) floorLn[b * NC + c.i.x] = c.l.x;
+        }
+
+        // ---- integrate ----
+        if(t < NP){
+            X[t] += V[t] * h;
+            R[t] = orthonormalize(axisAngle(W[t] * h) * R[t]);
+            II[t] = computeInvInertia(t);
+        }
+        barrier();
+
+        // ---- position: out of the floor (each part its own corners, in order), then the body's fixes ----
+        for(int it = 0; it < uPosIterations; ++it){
+            if(collide && t < NP){
+                for(int c = 0; c < 8; ++c){
+                    int k = t * 8 + c;
+                    vec4 p = toWorld(cornerLocal(k));
+                    float d = p.y;
+                    if(d >= 0.0) continue;
+                    vec4 n = floorNormal(p, fN);
+                    vec3 r = local3(p) - X[t], dl = dirToLocal(n);
+                    vec3 rn = cross(r, dl);
+                    float ka = IM[t] + dot(rn, II[t] * rn);
+                    if(ka <= 0.0) continue;
+                    float amount = -d * ka / ka;
+                    float l = amount / ka;
+                    movePart(t, dl * (l * IM[t]), II[t] * rn * l);
+                }
+            }
+            barrier();
+            if(t == 0) pushSelfApart(b);
+            for(int j = 0; j < NJ; ++j){             // in order, as body.h (each joint moves parts the next one uses)
+                if(t == 0) fixJointPosition(j);
+                barrier();
+                fixJointAnglesPar(j, t);
+            }
+            barrier();
+        }
+
+        // ---- endStep: re-centre the frame on the body ----
+        if(t == 0){
+            vec3 d = centreOfMass() - comRest.xyz;
+            if(dot(d, d) >= 0.25 * 0.25){
+                for(int i = 0; i < NP; ++i) X[i] -= d;
+                fPos = fPos + toWorldDir(d);
+                refreshFrame();
+            }
+        }
+        barrier();
+
+        // ---- sleep: how fast the corners moved this step ----
+        float fast = 0.0;
+        for(int k = t; k < NC; k += 64){
+            vec4 p = toWorld(cornerLocal(k));
+            if(sPtsValid > 0.5) fast = max(fast, length(p - lastPts[b * NC + k]) / h);
+            lastPts[b * NC + k] = p;
+        }
+        fastest[t] = fast;
+        barrier();
+        if(t == 0){
+            float m = 0.0;
+            for(int k = 0; k < 64; ++k) m = max(m, fastest[k]);
+            if(sPtsValid < 0.5) m = 1e9;
+            sPtsValid = 1.0;
+            sStill = m < uSleepSpeed ? sStill + h : 0.0;
+            if(sStill >= uSleepTime){
+                fVel = vec4(0.0); fAng = vec3(0.0);
+                for(int i = 0; i < NP; ++i){ V[i] = vec3(0.0); W[i] = vec3(0.0); }
+                sAsleep = 1.0;
+            }
+        }
+        barrier();
+    }
+    store(b, t);
+}
